@@ -872,6 +872,14 @@ class TestPathsTest(Base):
         errors, _ = tc.check_traceability(self.p.config())
         self.assertFalse(any("aucun fichier de test" in e for e in errors), errors)
 
+    def test_mutation_glob_double_star_covers_nested_and_direct_files(self):
+        g = "src/infra/**/*.ts"
+        self.assertTrue(tc._mutation_glob("src/infra/a.ts", g))
+        self.assertTrue(tc._mutation_glob("src/infra/deep/a.ts", g))
+        self.assertFalse(tc._mutation_glob("src/other/a.ts", g))
+        self.assertTrue(tc._mutation_glob("src/domain/a.ts", "src/domain/*.ts"))
+        self.assertFalse(tc._mutation_glob("src/domain/deep/a.ts", "src/domain/*.ts"))
+
     def test_mutation_scope_is_off_without_config(self):
         self.assertEqual(tc.check_mutation_scope(self.p.config()), [])
 

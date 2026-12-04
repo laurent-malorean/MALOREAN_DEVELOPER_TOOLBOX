@@ -358,6 +358,22 @@ def _tests_by_id(cfg: Config) -> Dict[str, List[str]]:
     return by_id
 
 
+def _mutation_glob(path: str, pattern: str) -> bool:
+    """Motif à la manière des outils de mutation : `**/` couvre zéro ou plusieurs dossiers,
+    `*` ne franchit pas un dossier."""
+    regex, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            regex, i = regex + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            regex, i = regex + ".*", i + 2
+        elif pattern[i] == "*":
+            regex, i = regex + "[^/]*", i + 1
+        else:
+            regex, i = regex + re.escape(pattern[i]), i + 1
+    return re.fullmatch(regex, path) is not None
+
+
 def check_mutation_scope(cfg: Config) -> List[str]:
     """Si `mutation_paths` est configuré : chaque règle critique (colonne « Appliquée où » remplie)
     y cite, entre accents graves, des chemins de code, et chacun est dans le périmètre muté.
@@ -375,7 +391,7 @@ def check_mutation_scope(cfg: Config) -> List[str]:
             errors.append(f"{where} : règle « {identifier} » : « Appliquée où » sans chemin de code entre accents graves")
             continue
         for path in paths:
-            covered = any(fnmatch.fnmatch(path, g) for g in cfg.mutation_paths) or (
+            covered = any(_mutation_glob(path, g) for g in cfg.mutation_paths) or (
                 path.endswith("/") and any(g.startswith(path) for g in cfg.mutation_paths)
             )
             if not covered:

@@ -6,6 +6,16 @@ Chaque version liste ce qui change et les **actions à faire dans les projets** 
 - **Mineure** : règle, fiche ou contrôle ajouté, sans action obligatoire.
 - **Correctif** : précision sans effet sur les projets.
 
+## v1.2.1 — 2026-12-04
+
+### Ce qui change
+
+- `mutation_paths` : `**/` couvre aussi les fichiers placés directement dans le dossier (`src/domain/**/*.ts` couvre `src/domain/a.ts`), comme dans les outils de mutation. Sans cela, un motif correct était refusé.
+
+### Actions dans les projets
+
+Aucune.
+
 ## v1.2.0 — 2026-12-04
 
 ### Ce qui change
