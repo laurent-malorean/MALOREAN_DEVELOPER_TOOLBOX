@@ -874,6 +874,18 @@ class TestPathsTest(Base):
         errors = tc.check_release(self.p.config(), self.p.root / "doc/changes/demo")
         self.assertTrue(any("critère sans test" in e for e in errors), errors)
 
+    def test_root_markdown_change_after_judge_is_allowed(self):
+        self.p.write("doc/changes/demo/proposal.md", PROPOSAL)
+        self.p.write("doc/changes/demo/tasks.md", ReleaseTest.DONE)
+        self._complete = self.p.write("tests/test_a.py", "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n# @rule bidule.jamais-vide\n")
+        self.p.judge()
+        self.p.write("README.md", "# Projet\n")
+        errors = tc.check_judged_revision(self.p.config(), self.p.root / "doc/changes/demo/review.md")
+        self.assertEqual(errors, [])
+        self.p.write("src/app.py", "x = 1\n")
+        errors = tc.check_judged_revision(self.p.config(), self.p.root / "doc/changes/demo/review.md")
+        self.assertTrue(any("src/app.py" in e for e in errors), errors)
+
     def test_glob_test_path_covers_colocated_tests(self):
         self.p.write("toolbox-checks.json", '{"test_paths": ["src/*.test.ts"]}')
         self.p.write("src/deep/app.test.ts", "// @spec bidules.creer.nominal\n")

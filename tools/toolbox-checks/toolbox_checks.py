@@ -772,7 +772,7 @@ def _git(cfg: Config, *args: str) -> subprocess.CompletedProcess:
 
 def check_judged_revision(cfg: Config, review: Path) -> List[str]:
     """Le dernier passage du juge cite la révision jugée, et aucun fichier hors de la
-    documentation n'a changé depuis (commits ultérieurs, modifications non commitées,
+    documentation (`doc/` et les fichiers Markdown de la racine, comme README.md) n'a changé depuis (commits ultérieurs, modifications non commitées,
     nouveaux fichiers) : un verdict vaut pour le code jugé, pas pour un autre."""
     text = review.read_text(encoding="utf-8")
     starts = [m.start() for m in PASSAGE_HEADING.finditer(text)]
@@ -792,6 +792,7 @@ def check_judged_revision(cfg: Config, review: Path) -> List[str]:
     return [
         f"{path} : modifié depuis la révision jugée {revision[:12]} ; nouveau passage du juge requis"
         for path in sorted(set(changed))
+        if not (("/" not in path) and path.lower().endswith(".md"))
     ]
 
 

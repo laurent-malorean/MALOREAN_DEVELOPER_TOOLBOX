@@ -6,6 +6,16 @@ Chaque version liste ce qui change et les **actions à faire dans les projets** 
 - **Mineure** : règle, fiche ou contrôle ajouté, sans action obligatoire.
 - **Correctif** : précision sans effet sur les projets.
 
+## v1.1.1 — 2026-12-04
+
+### Ce qui change
+
+- La livraison (`release`) n'exige plus un nouveau passage du juge quand seuls des fichiers Markdown de la racine (README.md…) changent après le verdict. Avant, il fallait les sortir du dépôt le temps de la livraison.
+
+### Actions dans les projets
+
+Aucune.
+
 ## v1.1.0 — 2026-12-04
 
 Corrections issues du premier projet bâti avec l'équipe d'agents (gestionnaire de notes Markdown).
