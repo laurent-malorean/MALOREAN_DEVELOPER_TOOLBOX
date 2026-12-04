@@ -1,11 +1,18 @@
 ---
 type: bonne_pratique
 sujet: flux_de_developpement
-date: 2026-11-23
+date: 2026-12-04
 voir_aussi:
   - ontology-driven-development.md
   - spec-driven-development.md
   - ../security/dependencies.md
+  - ../security/code-security.md
+  - ../archi/architecture.md
+  - ../testing/test-quality.md
+  - bug-fixing.md
+  - check-exceptions.md
+  - drift-review.md
+  - project-bootstrap.md
   - ../ai-agent/agent-team.md
 ---
 
@@ -33,7 +40,29 @@ Une information, un seul endroit : la règle dans l'ontologie, le comportement d
 | Bug sur un comportement déjà spécifié | Pas de dossier : un test qui cite le critère concerné, puis le correctif |
 | Remaniement sans changement de comportement, faute de frappe | Rien de plus que le cycle TDD habituel |
 
-Dans tous les cas, le cycle TDD s'applique.
+Dans tous les cas, le cycle TDD s'applique. Pour un bug : étapes et niveau de capitalisation dans `bug-fixing.md`. Pour démarrer ou reprendre un projet : `project-bootstrap.md`.
+
+## Isoler chaque changement : branche et worktree
+
+Toute modification du code se fait dans **sa branche et son propre worktree** (une copie de travail séparée du même dépôt). Deux changements ne partagent jamais une copie de travail : leurs fichiers, caches et résultats de tests ne se mélangent pas.
+
+Cycle de vie :
+
+1. **Créer**, depuis la branche principale à jour, à côté du dépôt (jamais dedans) :
+   ```sh
+   git fetch origin
+   git worktree add ../<projet>--<nom> -b change/<nom> origin/main
+   ```
+   Puis installer les dépendances dans ce worktree. Aucun secret ni donnée réelle n'y est copié automatiquement.
+2. **Travailler** : tous les agents du changement travaillent dans ce worktree, l'un après l'autre. Seuls des changements **indépendants** avancent en parallèle, chacun dans son worktree.
+3. **Se resynchroniser** avec la branche principale au moins avant chaque passage du juge, et après tout conflit : relire les comportements touchés des deux côtés, pas seulement le texte en conflit.
+4. **Supprimer** dès l'intégration, ou dès l'abandon décidé :
+   ```sh
+   git worktree remove ../<projet>--<nom>
+   git branch -d change/<nom>      # -D seulement pour un abandon décidé
+   git worktree prune
+   ```
+5. **Faire l'inventaire** à chaque revue de dérive (`git worktree list`) : un worktree sans commit depuis **14 jours** est repris ou supprimé.
 
 ## L'ordre de travail
 
@@ -76,7 +105,7 @@ Niveau de test :
 
 ### 5. Vérifier
 
-- Toute la suite passe.
+- Toute la suite passe, sur la branche resynchronisée avec la branche principale.
 - Couverture et test de mutation au-dessus des seuils (voir plus bas).
 - Cohérence avec l'ontologie : pas de dérive (voir « Les écarts »).
 
@@ -92,7 +121,8 @@ Le développeur relit le bilan, les modifications d'ontologie et de spécificati
 
 - Déplacer le dossier vers `doc/changes/archive/AAAA-MM-JJ-<nom>/`.
 - Ajouter la ligne correspondante dans l'index des décisions de l'ontologie.
-- Intégrer la branche.
+- Intégrer la branche, seulement si la CI a validé **la version fusionnée** (branche à jour ou file de fusion), pas seulement la branche isolée. Un verdict, de la CI ou du juge, vaut pour la révision examinée : il n'est jamais réutilisé pour une autre.
+- Supprimer le worktree et la branche.
 
 Les commits intermédiaires sont permis pendant le changement, à condition que chacun passe les contrôles « à chaque commit ». Un renommage de concept, lui, se fait dans un seul commit (voir la méthode par l'ontologie).
 
@@ -113,9 +143,14 @@ Le code n'a pas automatiquement raison. On ne modifie jamais l'ontologie ou la s
 1. **Couverture des exigences** : chaque critère d'acceptation et chaque règle testable de l'ontologie a au moins un test qui porte son identifiant.
 2. **Couverture du code** : lignes **et** branches exécutées par les tests.
 
-Du code non couvert par un test de critère ou de règle signale :
-- soit un comportement non spécifié → il manque une exigence (dérive à traiter) ;
-- soit du code mort → à supprimer.
+Du code non couvert par un test de critère ou de règle signale, au choix :
+- un comportement non spécifié → il manque une exigence (dérive à traiter) ;
+- un test manquant pour un critère existant → l'écrire ;
+- un chemin propre à une plateforme, une option ou un contrat externe → le tester dans la configuration concernée ;
+- une erreur de mesure → corriger la configuration de l'outil ;
+- du code mort → à supprimer, seulement après avoir prouvé qu'il n'a aucun usage (voir `../archi/architecture.md`).
+
+Un test qui cite un critère prouve que le critère est **cité**, pas qu'il est **vérifié** : la pertinence des assertions se contrôle en revue et par mutation (voir `../testing/test-quality.md`).
 
 ### Le test de mutation
 
@@ -151,6 +186,11 @@ Code exclu de la mesure : uniquement le code généré et la configuration, list
 | Dernier verdict du juge « Accepté » | Avant archivage | Oui | `../ai-agent/agent-team.md` |
 | Chaque critère touché figure au bilan ; vérifications manuelles du plan de test cochées | Avant archivage | Oui | `../ai-agent/agent-team.md` |
 | Test de mutation : seuil et sans recul | CI / avant archivage | Oui | Ce fichier |
+| Sens des dépendances respecté, aucun cycle | Chaque commit | Oui | `../archi/architecture.md` |
+| Aucun secret dans le dépôt ni les artefacts | Chaque commit | Oui | `../security/code-security.md` |
+| Chaque exception à un contrôle porte un motif ; aucune date de réexamen dépassée | Chaque commit | Oui | `check-exceptions.md` |
+| CI verte sur la version fusionnée | Avant intégration | Oui | Ce fichier |
+| Revue de dérive | Tous les 20 changements ou chaque mois | Non, décisions écrites | `drift-review.md` |
 | Cohérence métier (rapport par l'IA) | Avant archivage | Non, décision humaine | Ce fichier |
 | Relecture humaine | Avant intégration | Oui | Ce fichier |
 | Dépendances : failles connues, maintenance | Voir la fiche | Voir la fiche | `../security/dependencies.md` |
@@ -173,7 +213,7 @@ Les contrôles lancés dépendent de ce qu'on a touché. Un échec qui se voit e
 ### Qui implémente quoi
 
 - **Fourni par la boîte à outils**, identique pour tous les projets : [`tools/toolbox-checks/`](../../tools/toolbox-checks/README.md) — vocabulaire, traçabilité, génération des lignes « Test », contrôles avant archivage, hook git. Le projet le copie et l'active ; il ne le réécrit pas.
-- **Implémenté par chaque projet**, car dépendant de sa stack : la commande de tests, la mesure de couverture (lignes, branches) avec les seuils ci-dessus et la règle sans recul, le test de mutation. Branchés dans `commit_commands` de `toolbox-checks.json` et dans la CI.
+- **Implémenté par chaque projet**, car dépendant de sa stack : la commande de tests, la mesure de couverture (lignes, branches) avec les seuils ci-dessus et la règle sans recul, le test de mutation, le contrôle du sens des dépendances, le détecteur de secrets, le contrôle des exceptions. Branchés dans `commit_commands` de `toolbox-checks.json` et dans la CI.
 
 | Contrôle | Commande |
 |---|---|

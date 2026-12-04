@@ -1,9 +1,12 @@
 ---
 type: bonne_pratique
 sujet: equipe_d_agents
-date: 2026-11-23
+date: 2026-12-04
 voir_aussi:
   - agent-practices.md
+  - agent-context.md
+  - ../driven-development/bug-fixing.md
+  - ../driven-development/check-exceptions.md
   - ../driven-development/development-workflow.md
   - ../driven-development/spec-driven-development.md
   - ../../design/ux-ui/law-of-ui.md
@@ -34,7 +37,7 @@ Cette fiche dit **qui fait quoi et dans quel ordre**. Le format des fichiers est
 
 ### Préparation
 
-1. **Confrontation** (session principale) : confronter la demande à l'ontologie et à la spécification, ouvrir le dossier de la PR, écrire `proposal.md` avec ses « Exigences touchées », mettre à jour l'ontologie et la spécification. Joue le rôle de chef de produit ; pas d'agent dédié.
+1. **Confrontation** (session principale) : créer la branche et le worktree du changement (voir le flux de développement), confronter la demande à l'ontologie et à la spécification, ouvrir le dossier de la PR, écrire `proposal.md` avec ses « Exigences touchées », mettre à jour l'ontologie et la spécification. Joue le rôle de chef de produit ; pas d'agent dédié.
 2. **QA** → complète la spécification (cas limites, erreurs), ajoute si besoin des exigences à la rubrique « Exigences touchées », écrit `test-plan.md`. Il passe avant l'architecte pour que le plan technique s'appuie sur des critères complets.
 3. **Architecte** → `technical-plan.md`.
 4. **Designer** → `ui-plan.md`. Seulement si le changement touche l'interface.
@@ -55,6 +58,36 @@ Cette fiche dit **qui fait quoi et dans quel ordre**. Le format des fichiers est
 **L'extrait est régénéré avant chaque agent** : la session principale lance `python3 tools/toolbox-checks/toolbox_checks.py extract` avant de passer la main, et les contrôles le régénèrent aussi à chaque commit. Chaque agent y trouve les exigences de la PR, à jour, sans relire toute la spécification.
 
 **Un verdict « Accepté » vaut pour le code jugé.** Tout commit de code après l'acceptation demande un nouveau passage du juge avant l'archivage.
+
+**L'avis du juge ne remplace jamais un contrôle automatique** : un contrôle en échec reste un échec, quel que soit le verdict.
+
+## Prêt et terminé
+
+**Prêt à coder** quand :
+- la proposition liste ses exigences touchées ;
+- aucun critère à coder n'est « À clarifier » ;
+- le plan de test et les plans sont écrits ;
+- l'humain a validé la préparation ;
+- le worktree du changement existe.
+
+**Terminé** quand :
+- chaque critère touché est prouvé par un test qui s'exécute et vérifie vraiment (voir `../testing/test-quality.md`) ;
+- le dernier verdict du juge est « Accepté », sur la révision finale ;
+- la CI est verte sur la version fusionnée ;
+- chaque exception ajoutée est motivée ;
+- ontologie, spécification et documentation sont à jour.
+
+Le détail des contrôles avant archivage reste dans le flux de développement.
+
+## Le brief d'un agent
+
+La session principale lance chaque agent avec un brief court, jamais avec l'historique de la conversation :
+- le rôle et la phase (préparation, passe légère, passe finale) ;
+- le chemin du dossier de la PR et du worktree ;
+- ce qui a changé depuis le passage précédent, s'il y en a un ;
+- les décisions déjà prises par l'humain qui ne figurent pas encore dans les fichiers.
+
+Tout le reste (exigences, règles, contrats, patrons existants) est dans les fichiers : l'agent le lit, on ne le résume pas.
 
 ## Les rôles
 
@@ -84,6 +117,8 @@ Le détail de chaque rôle — ce qu'il lit, écrit, vérifie, et ce qui lui est
 - **Résumé structuré** : chaque agent termine par un résumé court — ce qu'il a écrit, les points ouverts — que la session principale relaie.
 - **Rien n'est cru sur parole** : un agent vérifie dans les fichiers et le code ce qu'un autre affirme.
 - **Droits minimaux** : chaque agent n'a que les outils dont son rôle a besoin. Les outils d'écriture ne se limitent pas à un fichier : l'interdiction d'écrire du code, pour l'architecte, le designer, le QA et le juge, tient à leur définition, et le juge la vérifie.
+- **Pas d'auto-validation** : un agent ne valide jamais sa propre exception à un contrôle, ni sa propre modification d'un test d'acceptation ou d'un seuil (voir `../driven-development/check-exceptions.md`).
+- **Décisions réservées** : ce qu'un agent ne tranche pas seul est listé dans `agent-context.md` ; ces points deviennent « À clarifier ».
 - **Arrêt** : au plus deux allers-retours développeur ↔ juge ; un point qu'aucun agent ne peut trancher devient « À clarifier » et remonte à l'humain.
 
 ## Les définitions d'agents
@@ -91,3 +126,11 @@ Le détail de chaque rôle — ce qu'il lit, écrit, vérifie, et ce qui lui est
 Les définitions prêtes à copier sont dans [`tools/agents/`](../../tools/agents/README.md) : une par rôle, indépendantes de la stack. Le projet les copie dans `.claude/agents/`, avec les modèles de fichiers (`tools/templates/change/` → `doc/changes/_templates/`) et les contrôles communs. Son `CLAUDE.md` donne aux agents les commandes de tests, de couverture et de mutation, les seuils et l'emplacement des lois UI et des constantes.
 
 Ces définitions sont autonomes, car les projets n'ont pas accès à la boîte à outils : c'est la seule exception assumée à la règle « une information, un seul endroit ».
+
+## Éprouver le juge
+
+Le juge est une hypothèse tant qu'on ne l'a pas vu trouver des défauts. À l'installation dans un projet, puis après chaque modification de sa définition, on lui soumet deux PR de test, dans une copie jetable :
+- une PR avec des défauts connus : un droit non vérifié, un test sans vraie assertion, une règle recopiée dans un second point d'entrée, une exception sans motif ;
+- une PR saine.
+
+Il doit trouver chaque défaut de la première, sans inventer de point bloquant sur la seconde. Sinon, on corrige sa définition, puis on recommence.

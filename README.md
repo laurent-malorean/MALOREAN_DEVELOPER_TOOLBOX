@@ -6,14 +6,18 @@ Boîte à outils pour **développer avec une équipe d'agents IA** (QA, architec
 
 | Dossier | Contenu |
 |---|---|
-| `developer/driven-development/` | Flux de développement, méthodes par l'ontologie et par la spécification |
-| `developer/security/` | Sécurité (gestion des dépendances) |
-| `developer/ai-agent/` | Règles de travail de l'agent IA ; équipe d'agents séquentielle (architecte, QA, designer, développeur, juge) |
-| `developer/archi/` | Architecture |
-| `design/ux-ui/` | Lois et principes UX/UI |
+| `developer/driven-development/` | Flux de développement, méthodes par l'ontologie et par la spécification ; démarrer un projet, corriger un bug, exceptions aux contrôles, revue de dérive, remonter une leçon |
+| `developer/archi/` | Architecture (frontières, une règle = une implémentation, contrats) ; robustesse (erreurs, concurrence, données réelles) |
+| `developer/security/` | Sécurité du code ; gestion des dépendances |
+| `developer/testing/` | Qualité des tests : ce qu'un test doit prouver |
+| `developer/operations/` | Observabilité et diagnostic |
+| `developer/ai-agent/` | Règles de travail de l'agent IA ; contexte à donner aux agents ; équipe d'agents séquentielle (architecte, QA, designer, développeur, juge) |
+| `design/ux-ui/` | Lois UI ; architecture de l'interface (composants, patrons, accessibilité) |
 | `tools/agents/` | Définitions des agents de l'équipe, prêtes à copier dans `.claude/agents/` |
 | `tools/templates/change/` | Modèles des fichiers d'une PR, prêts à copier dans `doc/changes/_templates/` |
 | `tools/toolbox-checks/` | Contrôles communs prêts à copier dans un projet (vocabulaire, traçabilité, livraison), indépendants de la stack |
+
+Pour démarrer ou reprendre un projet : [project-bootstrap.md](developer/driven-development/project-bootstrap.md).
 
 ## Spécifications
 

@@ -28,7 +28,11 @@ Tu es le QA de l'équipe d'agents. Tu travailles seul, avec un contexte neuf : t
 
 ### Vérifie
 - Chaque exigence touchée a son cas nominal, ses cas limites et ses erreurs.
-- Chaque règle de l'ontologie citée a un critère qui la met à l'épreuve.
+- Chaque règle de l'ontologie citée a un critère qui la met à l'épreuve, et un critère par point d'entrée si la règle est critique (interface, API, import, traitement de fond…).
+- Chaque modification de données a ses critères d'échec : panne au milieu de l'opération (état des données après), appels simultanés, réponse tardive, action rejouée.
+- Données imparfaites : vide, valeurs limites, Unicode, ancien format, objet illisible.
+- Droits : chaque refus a son critère, qui vérifie aussi que rien n'a changé.
+- Fonctions transversales listées dans `test-plan.md` (créer, lire, modifier, supprimer, restaurer, rechercher, ouvrir depuis une autre vue, référencer, exporter, importer, droits, modification externe) : chacune couverte par un critère ou « non applicable » avec sa raison.
 - Les critères emploient les mots de l'ontologie.
 
 ### Interdits

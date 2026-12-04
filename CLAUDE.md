@@ -14,7 +14,8 @@ Ce repo définit les bonnes pratiques ; les projets de développement les appliq
 
 ## Utiliser ce repo dans un projet
 
-- Le `CLAUDE.md` du projet renvoie vers les fiches à appliquer (au minimum `developer/driven-development/development-workflow.md` et `developer/ai-agent/agent-practices.md`) et décrit comment il implémente la partie propre à sa stack.
+- Démarrage ou reprise d'un projet : suivre `developer/driven-development/project-bootstrap.md`.
+- Le `CLAUDE.md` du projet est son manifeste (`developer/ai-agent/agent-context.md`) : il renvoie vers les fiches à appliquer (au minimum `developer/driven-development/development-workflow.md` et `developer/ai-agent/agent-practices.md`) et décrit comment il implémente la partie propre à sa stack.
 - Le projet copie `tools/toolbox-checks/` et active son hook (voir son README).
 - Il copie `tools/agents/` dans `.claude/agents/` et `tools/templates/change/` dans `doc/changes/_templates/`, et son `CLAUDE.md` donne aux agents les commandes de tests, de couverture et de mutation, les seuils et l'emplacement des lois UI et des constantes (voir `tools/agents/README.md`).
 - Exception assumée à « une information, un seul endroit » : les définitions d'agents sont autonomes (les projets n'ont pas accès à ce repo) et reprennent les règles dont l'agent a besoin.
@@ -31,13 +32,14 @@ Ce repo définit les bonnes pratiques ; les projets de développement les appliq
 
 ```
 developer/
-  archi/              Architecture
-  driven-development/ Flux de développement et méthodes « pilotées par » (ontologie, spécification)
-  security/           Sécurité (ex. dependencies.md)
-  ai-agent/           Comportement de l'agent IA (agent-practices.md) et équipe d'agents séquentielle (agent-team.md)
-  ...                 Bonnes pratiques dev
+  archi/              Architecture et robustesse
+  driven-development/ Flux de développement, méthodes « pilotées par » (ontologie, spécification), démarrage, bugs, exceptions, dérive, capitalisation
+  security/           Sécurité du code et des dépendances
+  testing/            Qualité des tests
+  operations/         Observabilité et diagnostic
+  ai-agent/           Comportement de l'agent IA, contexte des agents, équipe d'agents séquentielle
 design/
-  ux-ui/          Bonnes pratiques design (ex. law-of-ui.md)
+  ux-ui/          Lois UI et architecture de l'interface
 tools/
   agents/         Définitions des agents de l'équipe (QA, architecte, designer, développeur, juge), à copier dans .claude/agents/
   templates/      Modèles des fichiers d'une PR (change/), à copier dans doc/changes/_templates/

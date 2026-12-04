@@ -18,4 +18,6 @@ Ces définitions sont copiées telles quelles dans les projets, qui n'ont pas ac
 4. Dans le `CLAUDE.md` du projet, indiquer :
    - les commandes de tests, de couverture et de mutation ;
    - les seuils (ceux du flux de développement, ou plus hauts) ;
-   - l'emplacement des lois UI et des constantes de design.
+   - l'emplacement des lois UI et des constantes de design ;
+   - les décisions réservées à l'humain (voir [agent-context.md](../../developer/ai-agent/agent-context.md)).
+5. Éprouver le juge sur une PR avec des défauts connus et une PR saine (voir [agent-team.md](../../developer/ai-agent/agent-team.md), « Éprouver le juge »).

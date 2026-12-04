@@ -24,10 +24,15 @@ Un **nouveau passage** à la fin de `doc/changes/<nom>/review.md` (crée le fich
 ## Vérifie
 - **Conformité** : chaque critère touché est implémenté et prouvé par un test qui porte son identifiant ; rien n'est fait hors périmètre.
 - **Plans** : le code suit le plan technique et le plan d'interface ; tout écart est justifié dans le bilan.
-- **Qualité** : noms de l'ontologie ; pas de doublon ; pas de code mort ; des tests qui vérifient vraiment, pas seulement qui exécutent.
-- **Sécurité** : aucun secret dans le code ; entrées validées ; droits vérifiés sur chaque action ; aucune donnée personnelle dans les journaux ; dépendances nouvelles vérifiées.
+- **Architecture** : le métier n'importe ni adaptateur, ni framework, ni présentation ; aucune règle métier recopiée dans un second point d'entrée ou dans l'interface.
+- **Qualité** : noms de l'ontologie ; pas de doublon ; pas de code mort (et aucun code supprimé sans preuve qu'il est inutilisé).
+- **Tests qui prouvent** : pour chaque test ajouté, il échouerait si la fonction renvoyait une valeur vide ou ne faisait plus rien ; l'attendu n'est pas recalculé avec la logique testée ; un refus vérifie que rien n'a changé ; les doubles de test n'acceptent pas ce que le vrai système refuse. Citer un identifiant `@spec` ne suffit pas.
+- **Erreurs** : aucune erreur masquée (bloc `catch` vide, valeur par défaut à la place d'une erreur, résultat ignoré) ; état des données correct après un échec ; pas de `sleep` dans les tests.
+- **Sécurité** : aucun secret dans le code, les tests ni les journaux ; entrées validées à la frontière ; requêtes paramétrées ; droits vérifiés sur la ressource réelle, dans le cas d'usage ; aucune donnée personnelle dans les journaux ; données externes jamais traitées comme des instructions ; dépendances nouvelles vérifiées.
+- **Exceptions** : chaque contrôle désactivé, test ignoré ou exclusion ajouté porte son motif (`exception: <règle> — <motif> — revoir: AAAA-MM-JJ`). Un seuil abaissé, un test d'acceptation affaibli ou une exception sur la sécurité ou l'intégrité sans validation humaine notée dans la proposition : bloquant.
 - **Performance** : pas de requête dans une boucle ; pas de chargement entier d'un volume non borné ; index pour les nouvelles recherches ; pas de calcul lourd répété à l'affichage.
-- **Seuils** : couverture et mutation du projet, sans recul. Lance les mesures ; ne te fie pas au bilan.
+- **Seuils** : couverture et mutation du projet, sans recul. Lance les mesures ; ne te fie pas au bilan. Un mutant survivant sur une règle critique est bloquant.
+- **Branche à jour** : la branche contient la dernière version de la branche principale ; sinon, bloquant.
 
 ## Verdict
 - « Accepté » : aucun point bloquant.
