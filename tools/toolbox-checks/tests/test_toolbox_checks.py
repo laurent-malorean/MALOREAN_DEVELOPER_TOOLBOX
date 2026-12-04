@@ -821,6 +821,20 @@ class CliTest(Base):
                 if v is not None:
                     os.environ[k] = v
 
+    def test_commit_stage_adds_regenerated_files(self):
+        self._complete_tests()
+        self.p.commit()
+        code, out = self.run_cli("commit", "--stage")
+        self.assertEqual(code, 0, out)
+        self.assertIn("ajouté au commit", out)
+        staged = self.p.git("diff", "--cached", "--name-only")
+        self.assertIn("doc/specs/bidules.md", staged)
+
+    def test_commit_without_stage_blocks_on_regenerated_files(self):
+        self._complete_tests()
+        self.p.commit()
+        self.assertEqual(self.run_cli("commit")[0], 1)
+
     def test_release_command_archives(self):
         self._complete_tests()
         self.p.write("doc/changes/demo/proposal.md", PROPOSAL)
@@ -858,6 +872,21 @@ class TestPathsTest(Base):
         errors, _ = tc.check_traceability(self.p.config())
         self.assertFalse(any("aucun fichier de test" in e for e in errors), errors)
 
+    def test_mutation_scope_is_off_without_config(self):
+        self.assertEqual(tc.check_mutation_scope(self.p.config()), [])
+
+    def test_mutation_scope_flags_rule_outside_perimeter(self):
+        self.p.write("toolbox-checks.json", json.dumps({"test_paths": ["tests"], "mutation_paths": ["src/domain/*.ts"]}))
+        self.p.write("doc/ontology/extra.md", "## Règles\n\n| Identifiant | Règle | Testable | Appliquée où |\n|---|---|---|---|\n"
+                     "| zone.dans | R | Oui | `src/domain/a.ts` |\n"
+                     "| zone.hors | R | Oui | `src/infra/store.ts` et `src/domain/b.ts` |\n"
+                     "| zone.sans | R | Oui | le stockage |\n"
+                     "| zone.libre | R | Oui | — |\n")
+        errors = tc.check_mutation_scope(self.p.config())
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(any("zone.hors" in e and "src/infra/store.ts" in e for e in errors))
+        self.assertTrue(any("zone.sans" in e for e in errors))
+
     def test_missing_test_paths_is_fine_on_an_empty_project(self):
         p = Project()
         try:
@@ -885,6 +914,27 @@ class TestPathsTest(Base):
         self.p.write("src/app.py", "x = 1\n")
         errors = tc.check_judged_revision(self.p.config(), self.p.root / "doc/changes/demo/review.md")
         self.assertTrue(any("src/app.py" in e for e in errors), errors)
+
+    def _release_fixture(self):
+        self.p.write("doc/changes/demo/proposal.md", PROPOSAL)
+        self.p.write("doc/changes/demo/tasks.md", ReleaseTest.DONE)
+
+    def test_test_first_commit_gives_no_warning(self):
+        self._release_fixture()
+        self.p.commit()
+        self.p.write("tests/test_a.py", "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n# @rule bidule.jamais-vide\n")
+        self.p.commit()
+        self.p.write("src/app.py", "x = 1\n")
+        self.p.commit()
+        self.assertEqual(tc.check_test_first(self.p.config(), self.p.root / "doc/changes/demo"), [])
+
+    def test_test_and_code_in_one_commit_warns(self):
+        self._release_fixture()
+        self.p.write("src/app.py", "x = 1\n")
+        self.p.write("tests/test_a.py", "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n# @rule bidule.jamais-vide\n")
+        self.p.commit()
+        warnings = tc.check_test_first(self.p.config(), self.p.root / "doc/changes/demo")
+        self.assertTrue(any("bidules.creer.nominal" in w and "src/app.py" in w for w in warnings), warnings)
 
     def test_glob_test_path_covers_colocated_tests(self):
         self.p.write("toolbox-checks.json", '{"test_paths": ["src/*.test.ts"]}')

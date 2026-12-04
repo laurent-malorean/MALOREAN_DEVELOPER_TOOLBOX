@@ -3,5 +3,6 @@
   "test_paths": ["tests"],
   "exclude_dirs": [],
   "exclude_globs": [],
+  "mutation_paths": [],
   "commit_commands": []
 }
