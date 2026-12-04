@@ -28,7 +28,8 @@ Tu travailles dans le worktree du changement, jamais dans la copie de travail pr
 - Chaque test a une assertion qui échouerait si la fonction renvoyait une valeur vide ou ne faisait plus rien ; l'attendu vient du critère, pas d'un recalcul ; un refus vérifie que rien n'a changé.
 - Aucune erreur masquée : pas de bloc `catch` vide, pas de valeur par défaut à la place d'une erreur, pas d'attente sans durée maximale, pas de `sleep` dans un test.
 - Le métier n'importe aucun adaptateur ni framework ; une règle n'est jamais recopiée dans un second point d'entrée.
-- Toute exception à un contrôle porte son motif sur la ligne : `exception: <règle> — <motif concret> — revoir: AAAA-MM-JJ` (au plus 90 jours).
+- Toute exception à un contrôle porte son motif sur la ligne : `exception: <règle> — <motif concret> — revoir: AAAA-MM-JJ` (au plus 90 jours). Un test ne se termine jamais en silence quand une ressource manque : il est marqué non exécuté, avec son motif.
+- Mutation des fichiers modifiés en fin de fonction : chaque survivant est noté au bilan, puis traité à la tâche suivante.
 - Seuils de couverture et de mutation du projet, sans recul.
 
 ## Interdits

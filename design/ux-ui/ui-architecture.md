@@ -42,17 +42,34 @@ Pour chaque patron : rôle des zones, ordre des actions, mode d'ouverture (page,
 - Chaque zone est dimensionnée pour le **contenu attendu** (une ligne, un paragraphe, une liste longue), pas pour le minimum.
 - Aucun contrôle essentiel recouvert, tronqué ou hors d'atteinte à une taille supportée, même avec des textes longs.
 - Pas de positions absolues ni de seuils locaux de largeur.
+- **Une fenêtre à onglets a une taille fixe**, calculée sur l'onglet le plus haut dans la langue la plus longue : elle ne change pas de taille en changeant d'onglet. Exemple réel : quatre correctifs successifs pour la taille d'une même fenêtre de réglages.
+- **Une zone qui charge a une hauteur réservée** : l'arrivée du contenu ne déplace pas le reste.
+- Un pictogramme a toujours une taille explicite.
+- **Tests** : largeur minimale avec panneaux latéraux ouverts, fenêtre très grande, langue la plus longue, état de chargement, onglet le plus haut ; on mesure le dessin réel.
 
 ### 5. Accessibilité et traduction dès le premier écran
 
 - Cible : **WCAG 2.2 niveau AA** pour le web ; l'équivalent de la plateforme sinon.
 - Nom accessible pour chaque contrôle, focus visible, ordre de tabulation logique, cibles d'au moins **24 × 24 px**, contraste d'au moins **4,5:1** pour le texte courant. L'information n'est jamais portée par la couleur seule.
 - Tous les textes dans un catalogue de traduction ; dates et nombres par des formateurs communs ; pas de phrase construite par concaténation.
-- **Contrôles** : analyse automatique des noms accessibles et des textes écrits en dur ; test au clavier ; pseudo-traduction (textes allongés de 30 %) pour vérifier la mise en page.
+- **Noms accessibles uniques** sur un même écran : deux boutons « Fermer » se distinguent (« Fermer la recherche »). Ils servent aussi aux tests pour trouver les éléments.
+- Chaque contrôle est atteignable à la touche Tab, sur chaque moteur de rendu supporté (certains sautent des contrôles par défaut).
+- **Contrôles** : analyse automatique des noms accessibles (présents et uniques par écran) et des textes écrits en dur ; test au clavier ; pseudo-traduction (textes allongés de 30 %) pour vérifier la mise en page.
 
 ### 6. Une action, une identité
 
 Chaque action métier a une entrée unique dans un catalogue de commandes : identifiant, libellé, icône, raccourci, condition de disponibilité, confirmation. Bouton, menu, raccourci et agent appellent la même commande. Contrôle automatique : pas de raccourci en double, pas de commande sans libellé.
+
+Un raccourci clavier se choisit au-delà de l'absence de doublon :
+
+- pas de conflit avec le système ni avec les logiciels courants de la plateforme ;
+- utilisable sur les dispositions de clavier visées (AZERTY compris) : on raisonne sur la touche physique, pas sur le caractère ;
+- sans effet quand le focus est dans un autre champ texte que celui qu'il vise ;
+- une seule action quand il arrive par deux chemins (menu de l'application et fenêtre).
+
+Le choix d'un raccourci est une décision humaine. Exemple réel : un même raccourci changé deux fois, d'abord pris par un logiciel tiers, puis inutilisable sur un clavier AZERTY.
+
+Chaque action irréversible ou destructive (mise à la corbeille, suppression, écrasement) a une confirmation ou une annulation possible ; c'est écrit dans son entrée du catalogue.
 
 ### 7. L'interface ne porte pas de règle métier
 
@@ -61,6 +78,8 @@ L'interface gère l'affichage et les interactions. Les règles restent dans le m
 ### 8. Tester l'interface réelle
 
 - Un élément présent dans le DOM n'est pas forcément visible ni cliquable. Les parcours critiques sont testés sur l'application réellement construite, avec des données réalistes et des textes longs.
+- Cet essai est rejoué à la livraison **et après chaque refonte d'interface** : une semaine de refonte sans essai a laissé 5 scénarios en échec sur la branche principale.
+- Chaque geste d'édition a son critère : état du texte, du curseur et du focus après le geste, y compris sur un contenu vide.
 - Captures de référence approuvées par un humain. Une capture modifiée n'est jamais acceptée automatiquement pour faire passer la CI.
 
 ### 9. Ce que l'agent décide seul, et ce qu'il ne décide pas

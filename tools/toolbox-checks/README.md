@@ -13,9 +13,11 @@ Prérequis : Python 3.9 ou plus, aucune dépendance.
 | `traceability --strict` | Idem, et tout critère ou règle testable sans test bloque. | Oui |
 | `traceability --write` | Régénère la ligne « Test » sous chaque critère et la section « Couverture » des fiches. | — |
 | `extract` | Génère `spec-extract.md` dans chaque changement en cours, à partir des « Exigences touchées » de sa proposition : exigences, critères, règles de l'ontologie citées. | Oui (identifiant inconnu, rubrique absente) |
-| `commit` | `vocabulary` + `traceability` ; régénère les lignes « Test » des spécifications et les extraits (un fichier régénéré bloque : l'ajouter au commit) ; puis les `commit_commands` du projet. | Oui |
+| `decisions` | Index des décisions de l'ontologie : chaque ligne cite un changement archivé (`archive/<dossier>`) qui existe, et un même changement n'est cité qu'une fois. Colonne « Statut » (si présente) : « En vigueur » ou « Remplacée par `archive/<dossier>` », ce dossier étant lui-même indexé. Un changement archivé absent de l'index : avertissement. | Oui (sauf avertissement) |
+| `commit` | `vocabulary` + `traceability` + `decisions` ; régénère les lignes « Test » des spécifications et les extraits (un fichier régénéré bloque : l'ajouter au commit) ; puis les `commit_commands` du projet. | Oui |
 | `release <dossier>` | Limité aux exigences touchées du changement : chaque critère et chaque règle citée testable a un test ; chaque critère figure au bilan de `tasks.md` ; `proposal.md`, `tasks.md` et `review.md` présents ; dernier verdict du juge « Accepté » ; aucune tâche ni vérification manuelle de `test-plan.md` non cochée ; aucun « À clarifier : » dans les exigences touchées ni dans le dossier ; aucune hypothèse restante dans leurs fiches. Un autre changement en cours ne bloque pas. | Oui |
 | `release <dossier> --archive` | Idem, puis déplace le dossier vers `doc/changes/archive/AAAA-MM-JJ-<nom>/`. | Oui |
+| `release <dossier> --decision [--archive]` | Décision sans code : `proposal.md` seul, aucune exigence touchée, rubrique « Décision » remplie, ligne « Validée le : AAAA-MM-JJ », aucun « À clarifier : ». Ni `tasks.md` ni `review.md` exigés. | Oui |
 
 Ce qui reste **au projet**, car dépendant de la stack : la commande de tests, la couverture (lignes, branches) et le test de mutation avec les seuils du flux commun. On les branche via `commit_commands` et la CI.
 
@@ -79,7 +81,7 @@ public function testCreatesDraftInvoice(): void { ... }
 
 ## Formats lus
 
-- Ontologie (`doc/ontology/*.md`) : tables des sections `## Règles` (identifiant, règle, testable « Oui » / « Non… » ; les colonnes suivantes, comme « Appliquée où », sont ignorées) et `## Mots refusés` (mot refusé, mot retenu).
+- Ontologie (`doc/ontology/*.md`) : tables des sections `## Règles` (identifiant, règle, testable « Oui » / « Non… » ; les colonnes suivantes, comme « Appliquée où », sont ignorées) et `## Mots refusés` (mot refusé, mot retenu) ; table de la section `## Index des décisions` (colonnes Date, Décision, Changement, Statut ; « Changement » cite `archive/<dossier>`, en texte ou en lien ; un index sans colonne « Statut » est toléré).
 - Spécifications (`doc/specs/*.md`) : exigences en `### <id>`, critères en `##### <id>`, section `## Couverture`, section `## Hypothèses`. Les blocs de code sont ignorés.
 - Changement (`doc/changes/<nom>/`, modèles dans `tools/templates/change/`) : `proposal.md` avec une rubrique `## Exigences touchées` (identifiants d'exigences), `tasks.md` avec cases `- [ ]` / `- [x]` et une section `## Bilan` en tableau, `review.md` avec des lignes `Verdict : Accepté` / `Verdict : À reprendre` seules sur leur ligne (la dernière compte), `test-plan.md` avec ses cases. Les dossiers dont le nom commence par `_` (comme `_templates`) ne sont pas des changements.
 

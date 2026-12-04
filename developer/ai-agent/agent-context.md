@@ -35,7 +35,7 @@ Il renvoie vers les références, il ne les recopie pas. Un autre fichier d'agen
 
 - Pour une tâche, l'agent lit : le manifeste, l'extrait de spécification de la PR, les concepts de l'ontologie concernés, le code concerné. Il élargit seulement si une dépendance l'exige.
 - La documentation est rangée par fonction : une fiche de spécification par grande fonction, l'ontologie découpée par domaine quand elle grossit.
-- Une décision remplacée est marquée comme telle (« Autrefois ») : elle n'est jamais lue comme une règle en vigueur.
+- Une décision remplacée est marquée comme telle (statut « Remplacée par » dans l'index des décisions, « Autrefois » pour un mot) : elle n'est jamais lue comme une règle en vigueur.
 - Rien d'indispensable ne vit seulement dans une conversation, une mémoire privée d'agent ou un secret.
 
 ### 3. Ce que l'agent décide seul, ce qu'il ne décide pas

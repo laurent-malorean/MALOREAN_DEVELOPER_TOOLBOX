@@ -526,6 +526,172 @@ class EdgeCaseTest(Base):
         self.assertTrue(any("tasks.md manquant" in e for e in tc.check_release(self.p.config(), change)))
 
 
+class DecisionsTest(Base):
+    INDEX = """\
+
+        ## Index des décisions
+
+        | Date | Décision | Changement |
+        |---|---|---|
+        {rows}
+        """
+
+    def write_index(self, *rows):
+        index = textwrap.dedent(self.INDEX).format(rows="\n".join(rows))
+        self.p.write("doc/ontology/ontology.md", ONTOLOGY + index)
+
+    def archive(self, name):
+        self.p.write(f"doc/changes/archive/{name}/proposal.md", "# Changement\n")
+
+    def test_cited_archived_change_passes(self):
+        self.archive("2026-10-12-kanban-vers-crm")
+        self.write_index("| 2026-10-12 | Le Kanban devient le CRM | `archive/2026-10-12-kanban-vers-crm` |")
+        self.assertEqual(tc.check_decisions(self.p.config()), ([], []))
+
+    def test_missing_archived_change_is_error(self):
+        self.write_index("| 2026-10-12 | Le Kanban devient le CRM | `archive/2026-10-12-kanban-vers-crm` |")
+        errors, _ = tc.check_decisions(self.p.config())
+        self.assertEqual(len(errors), 1)
+        self.assertIn("introuvable", errors[0])
+
+    def test_change_cited_twice_is_error(self):
+        self.archive("2026-10-12-kanban-vers-crm")
+        self.write_index(
+            "| 2026-10-12 | Le Kanban devient le CRM | `archive/2026-10-12-kanban-vers-crm` |",
+            "| 2026-10-13 | Autre décision | [lien](../changes/archive/2026-10-12-kanban-vers-crm/proposal.md) |",
+        )
+        errors, _ = tc.check_decisions(self.p.config())
+        self.assertEqual(len(errors), 1)
+        self.assertIn("deux fois", errors[0])
+
+    def test_decision_without_change_is_error(self):
+        self.write_index("| 2026-10-12 | Décision sans trace | — |")
+        errors, _ = tc.check_decisions(self.p.config())
+        self.assertIn("sans changement archivé", errors[0])
+
+    def test_archived_change_missing_from_index_is_warning(self):
+        self.archive("2026-10-12-kanban-vers-crm")
+        self.write_index("|  |  |  |")
+        errors, warnings = tc.check_decisions(self.p.config())
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1)
+
+    STATUS_INDEX = """\
+
+        ## Index des décisions
+
+        | Date | Décision | Changement | Statut |
+        |---|---|---|---|
+        {rows}
+        """
+
+    def write_status_index(self, *rows):
+        index = textwrap.dedent(self.STATUS_INDEX).format(rows="\n".join(rows))
+        self.p.write("doc/ontology/ontology.md", ONTOLOGY + index)
+
+    def test_replaced_decision_citing_indexed_change_passes(self):
+        self.archive("2026-10-12-kanban")
+        self.archive("2026-11-02-crm")
+        self.write_status_index(
+            "| 2026-10-12 | Kanban | `archive/2026-10-12-kanban` | Remplacée par `archive/2026-11-02-crm` |",
+            "| 2026-11-02 | CRM | `archive/2026-11-02-crm` | En vigueur |",
+        )
+        self.assertEqual(tc.check_decisions(self.p.config()), ([], []))
+
+    def test_replacement_not_indexed_is_error(self):
+        self.archive("2026-10-12-kanban")
+        self.archive("2026-11-02-crm")
+        self.write_status_index(
+            "| 2026-10-12 | Kanban | `archive/2026-10-12-kanban` | Remplacée par `archive/2026-11-02-crm` |",
+        )
+        errors, _ = tc.check_decisions(self.p.config())
+        self.assertEqual(len(errors), 1)
+        self.assertIn("remplaçante absente", errors[0])
+
+    def test_replaced_without_reference_is_error(self):
+        self.archive("2026-10-12-kanban")
+        self.write_status_index("| 2026-10-12 | Kanban | `archive/2026-10-12-kanban` | Remplacée par la suivante |")
+        errors, _ = tc.check_decisions(self.p.config())
+        self.assertIn("ne cite pas", errors[0])
+
+    def test_decision_replacing_itself_is_error(self):
+        self.archive("2026-10-12-kanban")
+        self.write_status_index(
+            "| 2026-10-12 | Kanban | `archive/2026-10-12-kanban` | Remplacée par `archive/2026-10-12-kanban` |"
+        )
+        errors, _ = tc.check_decisions(self.p.config())
+        self.assertIn("elle-même", errors[0])
+
+    def test_unknown_status_is_error(self):
+        self.archive("2026-10-12-kanban")
+        self.write_status_index("| 2026-10-12 | Kanban | `archive/2026-10-12-kanban` | Peut-être |")
+        errors, _ = tc.check_decisions(self.p.config())
+        self.assertIn("statut", errors[0])
+
+    def test_commit_fails_on_broken_index(self):
+        self.write_index("| 2026-10-12 | Le Kanban devient le CRM | `archive/2026-10-12-absent` |")
+        import contextlib
+        import io
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(tc.main(["--root", str(self.p.root), "decisions"]), 1)
+            self.assertEqual(tc.main(["--root", str(self.p.root), "commit"]), 1)
+
+
+class DecisionReleaseTest(Base):
+    PROPOSAL = """\
+        # Changement — outil-de-mutation
+
+        ## Demande
+        Choisir l'outil de mutation.
+
+        ## Exigences touchées
+
+        ## Décision
+        On garde l'outil actuel, mutation ciblée sur les fichiers modifiés.
+        - Conséquences : la nuit rattrape le reste.
+        Validée le : 2026-12-04
+        """
+
+    def change(self, proposal=None):
+        self.p.write("doc/changes/outil-de-mutation/proposal.md", proposal or self.PROPOSAL)
+        return self.p.root / "doc/changes/outil-de-mutation"
+
+    def test_complete_decision_passes_without_tasks_or_review(self):
+        self.assertEqual(tc.check_decision_release(self.p.config(), self.change()), [])
+
+    def test_missing_validation_date_blocks(self):
+        change = self.change(self.PROPOSAL.replace("Validée le : 2026-12-04\n", ""))
+        self.assertTrue(any("Validée le" in e for e in tc.check_decision_release(self.p.config(), change)))
+
+    def test_empty_decision_blocks(self):
+        proposal = self.PROPOSAL.replace(
+            "On garde l'outil actuel, mutation ciblée sur les fichiers modifiés.\n        - Conséquences : la nuit rattrape le reste.\n", ""
+        )
+        errors = tc.check_decision_release(self.p.config(), self.change(proposal))
+        self.assertTrue(any("vide" in e for e in errors))
+
+    def test_touched_requirement_blocks(self):
+        change = self.change(self.PROPOSAL.replace("## Exigences touchées\n", "## Exigences touchées\n        - `bidules.creer`\n"))
+        self.assertTrue(any("flux complet" in e for e in tc.check_decision_release(self.p.config(), change)))
+
+    def test_clarification_blocks(self):
+        change = self.change(self.PROPOSAL + "\nÀ clarifier : quel outil ?\n")
+        self.assertTrue(any("clarifier" in e for e in tc.check_decision_release(self.p.config(), change)))
+
+    def test_cli_archives_decision(self):
+        import contextlib
+        import io
+
+        self.change()
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = tc.main(["--root", str(self.p.root), "release", "doc/changes/outil-de-mutation", "--decision", "--archive"])
+        self.assertEqual(code, 0)
+        archived = list((self.p.root / "doc/changes/archive").iterdir())
+        self.assertEqual(len(archived), 1)
+        self.assertTrue(archived[0].name.endswith("-outil-de-mutation"))
+
+
 class CliTest(Base):
     def run_cli(self, *args):
         import contextlib

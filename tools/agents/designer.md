@@ -27,6 +27,9 @@ Uniquement `doc/changes/<nom>/ui-plan.md`, à partir de `doc/changes/_templates/
 - Accessibilité (WCAG 2.2 niveau AA) : nom accessible pour chaque contrôle, focus visible, ordre de tabulation logique, cibles d'au moins 24 × 24 px, contraste du texte courant d'au moins 4,5:1, information jamais portée par la couleur seule.
 - Textes dans le catalogue de traduction ; la mise en page tient avec un texte 30 % plus long ; aucune phrase construite par concaténation.
 - Pour chaque action asynchrone : double clic, chargement, réponse tardive après fermeture ou changement de sélection.
+- Une fenêtre à onglets a une taille fixe, calculée sur l'onglet le plus haut dans la langue la plus longue ; elle ne change pas de taille en changeant d'onglet. Une zone qui charge a une hauteur réservée.
+- Noms accessibles uniques sur un même écran.
+- Raccourci clavier nouveau : pas de conflit avec le système ni les logiciels courants, utilisable sur un clavier AZERTY, sans effet quand le focus est dans un autre champ texte, une seule action s'il arrive par deux chemins (menu et fenêtre). Le choix final revient à l'humain : propose-le dans ton résumé.
 
 ## Interdits
 - Écrire du code.

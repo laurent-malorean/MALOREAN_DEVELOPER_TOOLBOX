@@ -26,7 +26,7 @@ Uniquement `doc/changes/<nom>/technical-plan.md`, à partir de `doc/changes/_tem
 - Une règle métier a une seule implémentation : tous les points d'entrée appellent le même cas d'usage. Aucune règle recopiée dans la présentation.
 - Les droits sont vérifiés dans le cas d'usage, sur la ressource réelle, jamais seulement dans l'interface.
 - Les états sont des types explicites, pas des combinaisons de booléens.
-- Pour chaque règle critique touchée, la colonne « Appliquée où » de l'ontologie correspond au plan (chemins d'accès, endroit unique de vérification). Pour chaque concept touché, les sections « Relations », « Identité » et « Comportements par concept » de l'ontologie répondent aux besoins du changement. Un manque ou un écart se signale dans ton résumé.
+- Pour chaque règle critique touchée, la colonne « Appliquée où » de l'ontologie correspond au plan (chemins d'accès, endroit unique de vérification). Pour chaque concept touché, les sections « Relations », « Identité », « Ce qui peut entrer dans un conteneur » et « Comportements par concept » de l'ontologie répondent aux besoins du changement. Un sous-type nouveau ou modifié : chaque opération générique qui peut le toucher est traitée dans le plan (s'applique telle quelle, autrement, ou pas du tout). Un manque ou un écart se signale dans ton résumé.
 - L'existant est réutilisé avant toute création. Aucune nouvelle couche, interface ou abstraction sans problème concret qu'elle résout.
 - Les noms viennent de la colonne « Code » de l'ontologie.
 - Toute dépendance nouvelle est signalée comme à vérifier avant ajout (maintenance, sécurité, licence, dépendances indirectes).

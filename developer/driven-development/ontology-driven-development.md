@@ -51,7 +51,9 @@ Pour chaque relation, ce qui arrive à l'objet lié quand on **supprime, déplac
 
 > Exemple : « Supprimer une entreprise est refusé tant qu'une personne y a un passage en cours » ; « Supprimer une personne conserve ses actions passées, avec son nom figé ».
 
-Pour chaque concept, son **identité** : ce qui le rend unique (identifiant stable, nom unique dans un parent…) et ce qui se passe en cas de doublon. Un objet existant n'est jamais repris simplement parce que son nom correspond.
+Pour chaque concept, son **identité** : ce qui le rend unique (identifiant stable, nom unique dans un parent…), comment deux noms sont comparés (casse, accents, espaces) et ce qui se passe en cas de doublon. Un objet existant n'est jamais repris simplement parce que son nom correspond.
+
+Pour chaque concept qui **contient** d'autres objets et porte ses propres règles (dossier réservé, collection d'un seul type), ce qui peut y **entrer** et par quel chemin : créer dedans, déplacer vers, restaurer dans, renommer en, changer de type, importer. Chaque refus est une règle. Un **sous-type** (une fiche qui est une note particulière) dit, pour chaque opération générique, si elle s'applique telle quelle, autrement, ou pas du tout (voir `../archi/robustness.md`).
 
 ### 3. Les règles
 
@@ -80,11 +82,23 @@ Pour chaque concept qu'on peut modifier, trois comportements sont écrits ici, u
 
 Concept par concept, « sans objet » est une réponse valable si elle est écrite. Les comportements visibles qui en découlent (message, refus) sont des critères de la spécification.
 
-### 5. Les mots à ne pas confondre
+### 5. Le réel et les écarts
+
+Sur la branche principale, l'ontologie décrit **ce que fait le logiciel aujourd'hui**. Dans un changement, elle est modifiée avant le code et devient vraie à l'intégration. Ce qui diverge de l'intention ne se mélange pas à cette description : il va dans une section « Écarts », une ligne par écart, avec son type :
+
+- **défaut** : le logiciel ne respecte pas une règle voulue ;
+- **manque** : une règle voulue n'est appliquée nulle part ;
+- **incohérence** : deux endroits appliquent deux règles différentes ;
+- **irritant** : le comportement est voulu mais gêne l'usage ;
+- **souhait** : une évolution envisagée.
+
+**Un écart ne modifie jamais le corps de l'ontologie.** Il devient un changement (qui, une fois livré, met à jour le corps et retire l'écart), ou il est assumé par une décision écrite. Ainsi un agent ne prend jamais un souhait pour une règle en vigueur, ni un défaut pour une règle à respecter.
+
+### 6. Les mots à ne pas confondre
 
 Chaque mot qui pourrait désigner deux choses, avec la façon de les distinguer (ex. une « action » du CRM n'est pas un geste de l'utilisateur, qui s'appelle « intention » ; une « étape » est une colonne du Kanban, un « passage » est un séjour d'une personne dans une entreprise).
 
-### 6. Les mots refusés
+### 7. Les mots refusés
 
 Les synonymes interdits, avec le mot retenu à la place :
 
@@ -97,21 +111,40 @@ Les synonymes interdits, avec le mot retenu à la place :
 
 Cette liste alimente le contrôle automatique du vocabulaire.
 
-### 7. La traçabilité vers le code
+### 8. La traçabilité vers le code
 
 Pour chaque concept, les éléments qui le réalisent : classes, fonctions, événements, opérations d'API, outils MCP. Ces liens ne définissent pas le concept. Chaque lien garde sa preuve (fichier, symbole) ; une relation supposée n'est pas une correspondance démontrée.
 
 (Le lien entre une règle et ses tests passe, lui, par l'identifiant de la règle cité dans les tests.)
 
-### 8. L'index des décisions
+### 9. L'index des décisions
 
 Un index daté qui pointe vers les propositions archivées (`doc/changes/archive/`). La raison d'une décision s'écrit **uniquement** dans la proposition du changement ; l'index ne la recopie pas.
 
-| Date | Décision | Changement |
-|---|---|---|
-| 2026-10-12 | Le type de page Kanban disparaît au profit du CRM | `archive/2026-10-12-kanban-vers-crm` |
+Chaque ligne a un **statut** : « En vigueur », ou « Remplacée par » suivi du changement qui la remplace (lui-même indexé). Une décision remplacée reste dans l'index, pour l'historique ; un agent ne la lit jamais comme une règle en vigueur. Le changement qui remplace une décision met à jour le statut de l'ancienne dans le même commit.
+
+Une décision est désignée par sa date et le nom de son changement, **jamais par un numéro qui se suit** : deux branches ouvertes en même temps prennent le même numéro. Exemple réel : 7 commits uniquement pour renuméroter des décisions, et deux numéros restés en double, cités 13 fois de façon ambiguë. Un contrôle commun vérifie à chaque commit que chaque changement cité existe dans l'archive et n'est cité qu'une fois, et que chaque décision remplaçante est elle-même indexée (`toolbox_checks.py decisions`).
+
+Une décision **sans code** (choix d'outil, politique de contrôle, seuil) passe aussi par un dossier de changement, réduit à sa proposition : voir « Choisir la taille du changement » dans le flux de développement.
+
+| Date | Décision | Changement | Statut |
+|---|---|---|---|
+| 2026-10-12 | Le type de page Kanban disparaît au profit du CRM | `archive/2026-10-12-kanban-vers-crm` | En vigueur |
+| 2026-06-03 | Les actions se suivent dans un Kanban | `archive/2026-06-03-kanban-des-actions` | Remplacée par `archive/2026-10-12-kanban-vers-crm` |
 
 Les propositions archivées gardent les mots de leur époque : on ne les réécrit pas quand un mot change.
+
+## Écrire l'ontologie d'un projet existant
+
+Quand le code existe déjà, l'ontologie s'extrait du code, puis se confronte à l'intention.
+
+1. **Cadrer par des questions réelles.** Une vingtaine de questions qu'on pose vraiment sur le produit (support, utilisateurs, équipe) : « peut-on modifier une facture validée ? ». L'ontologie est finie quand un agent neuf y répond avec elle seule. Ces questions servent ensuite à l'examen de lisibilité de la revue de dérive.
+2. **Lire quatre sources par domaine** : le code métier, le stockage (schéma, formats), les écrans, les textes traduits. Les noms des erreurs métier sont une bonne source de règles (« impossible de modifier une commande facturée »).
+3. **Énumérer d'abord, chercher ensuite.** Lister mécaniquement modules, tables, événements, opérations d'API, écrans ; puis lire chacun. Une recherche ne dit jamais « il n'y en a pas ».
+4. **Classer ce qui diverge.** Une règle qui n'existe que dans l'écran est presque toujours un écart. Une source d'une autre version que le code examiné n'est pas une source.
+5. **S'arrêter sur une mesure.** Avoir lu toutes les sources ne suffit pas. On compte, sous plusieurs angles indépendants (modules, tables, événements, API, écrans), la part des objets examinés ; on s'arrête quand les objets non examinés tombent à zéro, pas quand le réseau de fiches « semble complet ».
+
+Chaque élément garde sa preuve (fichier, symbole). Une règle déduite sans preuve est une hypothèse, marquée « À clarifier ».
 
 ## Les règles du vocabulaire
 
@@ -186,7 +219,13 @@ Correction : un seul mot par notion, ontologie mise à jour (avec « Autrefois �
 
 ## Identité
 
-| Concept | Ce qui le rend unique | En cas de doublon |
+| Concept | Ce qui le rend unique | Comparaison des noms | En cas de doublon |
+|---|---|---|---|
+|  |  | Casse, accents, espaces |  |
+
+## Ce qui peut entrer dans un conteneur
+
+| Conteneur | Chemin d'entrée (créer, déplacer, restaurer, renommer, changer de type, importer) | Règle |
 |---|---|---|
 |  |  |  |
 
@@ -208,6 +247,12 @@ Correction : un seul mot par notion, ontologie mise à jour (avec « Autrefois �
 |---|---|---|---|
 |  |  |  |  |
 
+## Écarts
+
+| Type | Écart | Concept ou règle | Suite |
+|---|---|---|---|
+| Défaut / manque / incohérence / irritant / souhait |  |  | Changement `<nom>` / assumé (décision) |
+
 ## Mots à ne pas confondre
 
 | Mot | Sens A | Sens B | Comment distinguer |
@@ -228,7 +273,7 @@ Correction : un seul mot par notion, ontologie mise à jour (avec « Autrefois �
 
 ## Index des décisions
 
-| Date | Décision | Changement |
-|---|---|---|
-|  |  |  |
+| Date | Décision | Changement | Statut |
+|---|---|---|---|
+|  |  | `archive/<dossier>` | En vigueur / Remplacée par `archive/<dossier>` |
 ```

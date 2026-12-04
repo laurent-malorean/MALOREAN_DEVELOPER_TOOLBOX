@@ -34,3 +34,13 @@ L'agent applique « Lancer les bons contrôles au bon moment » du flux de déve
 L'agent écrit le journal de chaque exécution dans un fichier distinct et horodaté, jamais en écrasant le précédent. Il peut ainsi dire quand et pourquoi une exécution a échoué.
 
 > Incident : journal de la CI remplacé par celui de la relance ; impossible de dire à quelle minute l'échec était arrivé.
+
+## Ne pas toucher à ce qui est en train d'être contrôlé
+
+Pendant qu'une CI tourne, l'agent ne modifie ni le code contrôlé ni les scripts de contrôle. S'il doit continuer à travailler, la CI tourne sur une copie figée (voir « Prouver que le code intégré est celui qui a été contrôlé » dans le flux de développement).
+
+> Incident : des fichiers modifiés pendant une CI ; le verdict vert ne correspondait plus au code commité.
+
+## Répondre avec ses preuves
+
+Quand l'agent répond à une question sur le produit (« que se passe-t-il si… ? », « où est appliquée cette règle ? »), il cite ses preuves (règle de l'ontologie, critère, test, fichier) et dit ce qu'il ne sait pas. Une réponse sans preuve est présentée comme une hypothèse. Il part du code et des références, jamais de sa mémoire d'une session précédente.

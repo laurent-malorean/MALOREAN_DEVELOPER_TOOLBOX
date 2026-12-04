@@ -32,8 +32,8 @@ Ce repo définit les bonnes pratiques ; les projets de développement les appliq
 
 ```
 developer/
-  archi/              Architecture et robustesse
-  driven-development/ Flux de développement, méthodes « pilotées par » (ontologie, spécification), démarrage, bugs, exceptions, dérive, capitalisation
+  archi/              Architecture, robustesse et performance
+  driven-development/ Flux de développement, méthodes « pilotées par » (ontologie, spécification), démarrage, bugs, exceptions, dérive, audits, capitalisation
   security/           Sécurité du code et des dépendances
   testing/            Qualité des tests
   operations/         Observabilité et diagnostic

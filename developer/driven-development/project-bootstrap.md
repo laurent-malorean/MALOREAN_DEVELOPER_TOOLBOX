@@ -19,6 +19,8 @@ Installer les protections **avant** de multiplier les fonctions : un défaut de 
 
 Avant de proposer quoi que ce soit : lister l'architecture et les dépendances, les points d'entrée, le stockage et ses formats, les tests et contrôles **réellement exécutés**, la sécurité, le diagnostic, la documentation, les exceptions aux contrôles. Classer chaque protection de la boîte à outils : déjà prouvée, présente sans preuve, absente, non applicable (avec raison), décision requise. On garde les conventions qui marchent ; on ne repart pas d'un squelette neuf et on n'installe pas un mécanisme concurrent.
 
+L'ontologie s'extrait du code existant, puis se confronte à l'intention : méthode dans `ontology-driven-development.md`, section « Écrire l'ontologie d'un projet existant ». Ce qui diverge va dans ses « Écarts », jamais dans le corps.
+
 ## Les étapes
 
 1. **Cadrer** (humain) : mission, utilisateurs, résultats attendus, hors périmètre, données manipulées et leur sensibilité, exposition (locale, réseau, publique), actions irréversibles. Un élément inconnu est noté comme hypothèse ; on ne bloque que ce qui en dépend.
@@ -30,9 +32,9 @@ Avant de proposer quoi que ce soit : lister l'architecture et les dépendances, 
    Un petit projet garde toutes les règles de sécurité et d'intégrité.
 3. **Installer la boîte à outils** : agents, modèles, contrôles communs et hook (`../../tools/agents/README.md`). Noter la révision installée. Écrire le manifeste du projet (`../ai-agent/agent-context.md`).
 4. **Isoler le travail** : branche et worktree par changement (voir le flux de développement).
-5. **Architecture** : `doc/architecture.md` et contrôle automatique du sens des dépendances, éprouvé sur une violation volontaire (`../archi/architecture.md`).
+5. **Architecture** : `doc/architecture.md` et contrôle automatique du sens des dépendances, éprouvé sur une violation volontaire (`../archi/architecture.md`). Volumes visés et budgets de performance (`../archi/performance.md`).
 6. **Sécurité** : `doc/security.md`, détecteur de secrets, contrôles de droits (`../security/code-security.md`, `../security/dependencies.md`).
-7. **Chaîne de contrôle** : commandes de tests, couverture et mutation branchées avec les seuils du flux de développement ; contrôle des exceptions (`check-exceptions.md`) ; CI qui teste la version fusionnée. Vérifier depuis un clone propre qu'une commande verte a vraiment exécuté des tests.
+7. **Chaîne de contrôle** : commandes de tests, couverture et mutation branchées avec les seuils du flux de développement, réparties dans les quatre niveaux de contrôle avec leur durée maximale ; contrôle des exceptions (`check-exceptions.md`) ; CI qui teste la version fusionnée ; mesure automatique de la dérive avec sa référence (`drift-review.md`). Vérifier depuis un clone propre qu'une commande verte a vraiment exécuté des tests.
 8. **Interface** (si applicable) : fondations, premiers composants, un écran de référence (`../../design/ux-ui/ui-architecture.md`).
 9. **Observabilité** (si service) : états de santé, journal structuré, une panne simulée (`../operations/observability.md`).
 10. **Première fonction de bout en bout**, avec l'équipe d'agents et le flux normal. Elle est petite mais traverse toutes les frontières : un vrai point d'entrée, une règle de l'ontologie, un effet enregistré, une erreur, un refus de droits si le projet en a, et le rendu réel s'il y a une interface. Au moins une violation de règle critique est vue refusée par un test.
@@ -46,7 +48,7 @@ Un court rapport dans `doc/bootstrap.md` : révision de la boîte à outils, pro
 
 - Chaque évolution : `development-workflow.md` et `../ai-agent/agent-team.md`.
 - Chaque bug : `bug-fixing.md`.
-- Régulièrement : `drift-review.md`.
+- Régulièrement : `drift-review.md` et `audits.md`.
 - Leçon générale : `lessons-to-toolbox.md`.
 
 ## Erreurs à éviter

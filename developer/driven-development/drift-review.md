@@ -8,6 +8,7 @@ voir_aussi:
   - ../archi/architecture.md
   - ../testing/test-quality.md
   - check-exceptions.md
+  - audits.md
 ---
 
 # Revue régulière de la dérive
@@ -35,8 +36,19 @@ Mesurer sur la révision intégrée, avec les mêmes outils et le même périmè
 - Nombre d'exceptions aux contrôles, par famille, et exceptions dont la date de réexamen approche.
 - Dépendances ajoutées depuis la dernière revue.
 - Bugs trouvés après livraison, par cause.
+- Durée réelle de chaque niveau de contrôle (commit, fin de fonction, livraison, nuit), comparée à sa durée maximale.
+- Dernières mesures de performance au volume cible (`../archi/performance.md`).
 
 Les résultats sont gardés dans `doc/drift/AAAA-MM-JJ.md` : date, révision, outils, périmètre, exclusions, valeurs, comparaison. La référence n'est jamais réécrite automatiquement : un changement de périmètre est noté et expliqué. Une mesure non faite est notée « non faite », jamais estimée.
+
+**Entre deux revues**, une mesure automatique suit les indicateurs qui se calculent sans jugement (taille, complexité maximale, nombre d'exceptions, dépendances, durée des contrôles) :
+
+- un script ne lit que le dépôt et compare à une **référence versionnée** ;
+- il tourne en fin de fonction et dans le résumé de la nuit ;
+- il **avertit** quand un indicateur dépasse de plus de **15 %** sa référence, sans jamais bloquer ;
+- la référence n'est réécrite que sur demande humaine, avec la raison notée.
+
+L'avertissement n'est pas une décision : il dit seulement quoi regarder à la prochaine revue.
 
 **Bloquant** : une propriété interdite (violation d'architecture, contrôle affaibli sans décision). **Alerte à examiner** : une tendance (taille, complexité, couplage). Une hausse de volume peut être légitime ; une baisse n'est pas forcément un progrès.
 
@@ -44,11 +56,13 @@ Les résultats sont gardés dans `doc/drift/AAAA-MM-JJ.md` : date, révision, ou
 
 Chacun prend un échantillon, pas tout le projet.
 
-1. **Règles en double.** Prendre **3 règles** de l'ontologie. Suivre tous les chemins qui les appliquent ou les modifient (interface, API, import, traitements de fond, doubles de test). Comparer les résultats sur cas normaux, limites et erreurs. Classer chaque écart : variante légitime et nommée, validation anticipée non autoritaire, copie générée, doublon mort, ou deux autorités concurrentes. Deux autorités concurrentes deviennent une tâche de correction.
+1. **Règles en double.** Prendre **3 règles** de l'ontologie, de préférence dans l'historique des corrections de bugs (une règle déjà corrigée est le meilleur candidat). Suivre tous les chemins qui les appliquent ou les modifient (interface, API, import, traitements de fond, doubles de test). Comparer les résultats sur cas normaux, limites et erreurs. Classer chaque écart : variante légitime et nommée, validation anticipée non autoritaire, copie générée, doublon mort, ou deux autorités concurrentes. Deux autorités concurrentes deviennent une tâche de correction.
 2. **Complexité.** Prendre **une tâche ordinaire récente**. Compter les modules, états et transitions qu'il faut comprendre pour la refaire. Chercher les couches qui n'apportent ni frontière ni garantie, et les états faits de booléens combinés.
 3. **Tests qui ne prouvent rien.** Prendre **5 tests** de règles critiques. Pour chacun : introduire la violation dans une copie jetable (supprimer un contrôle de droits, un appel, une vérification de version) et vérifier que le test échoue pour la bonne raison. Voir `../testing/test-quality.md`.
 4. **Lisibilité pour un agent neuf.** Donner à un agent sans historique **une question** : « où est appliquée la règle X, et quel test la prouve ? ». Ne pas lui donner la réponse. Noter s'il trouve, combien de fichiers il ouvre, où il hésite. Une hésitation de vocabulaire se tranche dans l'ontologie.
 5. **Récidive.** Pour chaque famille de bugs revenue depuis la dernière revue : niveau de capitalisation atteint (voir `bug-fixing.md`), le contrôle couvrait-il le chemin du nouveau bug ?
+
+Une revue sur deux, ajouter un des audits réguliers, à tour de rôle (`audits.md`). L'examen « Exceptions » de chaque revue retire, dans une copie jetable, les exceptions d'une famille et rejoue leur contrôle (`check-exceptions.md`).
 
 ## 3. La dette
 

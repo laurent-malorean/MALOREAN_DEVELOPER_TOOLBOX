@@ -12,6 +12,8 @@ voir_aussi:
   - bug-fixing.md
   - check-exceptions.md
   - drift-review.md
+  - audits.md
+  - ../archi/performance.md
   - project-bootstrap.md
   - ../ai-agent/agent-team.md
 ---
@@ -38,7 +40,10 @@ Une information, un seul endroit : la règle dans l'ontologie, le comportement d
 | Nouvelle fonctionnalité, nouvelle règle métier, renommage d'un concept | Dossier de changement complet |
 | Bug qui révèle une exigence manquante | Dossier léger : proposition, exigence ajoutée à la spécification, tâches, revue du juge |
 | Bug sur un comportement déjà spécifié | Pas de dossier : un test qui cite le critère concerné, puis le correctif |
+| Décision sans code (choix d'outil, politique de contrôle, seuil, convention) | Dossier de décision : la proposition seule, sans exigence touchée, rubrique « Décision » remplie avec ses conséquences, ligne « Validée le : AAAA-MM-JJ » après la validation humaine ; archivée par `release --decision --archive` et indexée |
 | Remaniement sans changement de comportement, faute de frappe | Rien de plus que le cycle TDD habituel |
+
+**Doser selon la valeur et le risque.** Un usage standard (écran classique assemblé avec les patrons existants) n'a pas besoin d'une spécification écran par écran : ses critères tiennent en quelques lignes. Un usage qui différencie le produit reçoit une conception approfondie. Un risque élevé (argent, droits, intégrité des données, action irréversible) reçoit des critères complets et des contrôles renforcés, quelle que soit la taille du changement. Les règles et les invariants, eux, sont toujours écrits.
 
 Dans tous les cas, le cycle TDD s'applique. Pour un bug : étapes et niveau de capitalisation dans `bug-fixing.md`. Pour démarrer ou reprendre un projet : `project-bootstrap.md`.
 
@@ -120,7 +125,7 @@ Le développeur relit le bilan, les modifications d'ontologie et de spécificati
 ### 8. Archiver et intégrer
 
 - Déplacer le dossier vers `doc/changes/archive/AAAA-MM-JJ-<nom>/`.
-- Ajouter la ligne correspondante dans l'index des décisions de l'ontologie.
+- Ajouter la ligne correspondante dans l'index des décisions de l'ontologie, avec le statut « En vigueur ». Si le changement remplace une décision, passer le statut de l'ancienne à « Remplacée par » ce changement.
 - Intégrer la branche, seulement si la CI a validé **la version fusionnée** (branche à jour ou file de fusion), pas seulement la branche isolée. Un verdict, de la CI ou du juge, vaut pour la révision examinée : il n'est jamais réutilisé pour une autre.
 - Supprimer le worktree et la branche.
 
@@ -154,7 +159,15 @@ Un test qui cite un critère prouve que le critère est **cité**, pas qu'il est
 
 ### Le test de mutation
 
-Un fort taux de couverture peut cacher des tests qui exécutent le code sans rien vérifier. Le test de mutation modifie volontairement le code (un `<` devient `<=`, une condition est inversée…) et vérifie qu'au moins un test échoue. Lancé sur le code métier, en CI ou avant archivage (il est lent).
+Un fort taux de couverture peut cacher des tests qui exécutent le code sans rien vérifier. Le test de mutation modifie volontairement le code (un `<` devient `<=`, une condition est inversée…) et vérifie qu'au moins un test échoue. Il est lent : il suit les niveaux de contrôle (voir « Les niveaux de contrôle et leur durée »).
+
+Un résultat de mutation n'est compté que s'il est sûr :
+
+- **Un passage qui ne teste rien est un échec.** Si aucun mutant ne compile, ou si la part de mutants non compilables dépasse la moitié, le passage échoue au lieu de s'afficher vert. Les copies mutées sont compilées avec les mêmes options que les tests, sans les règles d'analyse qui les rendraient non compilables.
+- **Le verdict se lit dans le fichier de résultats** de l'outil, pas dans son seul code de sortie.
+- **Un délai dépassé n'est pas une détection.** Le mutant est rejoué une fois, seul, avec un délai multiplié par 4 (plafonné à 10 minutes). S'il survit, c'est un survivant ; s'il dépasse encore, c'est un avertissement chiffré, jamais un mutant détecté.
+- **Un lot sans résultat n'est jamais compté réussi** : il est noté « coupé », « échec avant la fin » ou « sans bilan ».
+- **Les caches et le parallélisme de l'outil sont éprouvés** : une exécution incrémentale qui garde un ancien verdict, ou deux exécutions parallèles qui partagent un dossier de compilation, donnent de faux résultats. Chaque exécution parallèle a son propre dossier ; un test qui tue un mutant connu doit changer le verdict au passage suivant.
 
 ### Les seuils
 
@@ -185,7 +198,11 @@ Code exclu de la mesure : uniquement le code généré et la configuration, list
 | Lignes « Test » et extrait de spécification de chaque PR à jour | Chaque commit | Oui | Méthode par la spécification |
 | Dernier verdict du juge « Accepté » | Avant archivage | Oui | `../ai-agent/agent-team.md` |
 | Chaque critère touché figure au bilan ; vérifications manuelles du plan de test cochées | Avant archivage | Oui | `../ai-agent/agent-team.md` |
-| Test de mutation : seuil et sans recul | CI / avant archivage | Oui | Ce fichier |
+| Test de mutation des fichiers modifiés : survivants listés | Fin de fonction | Non, survivants à corriger à la tâche suivante | Ce fichier |
+| Test de mutation : seuil et sans recul, aucun survivant non traité | Livraison | Oui | Ce fichier |
+| Index des décisions : chaque changement cité existe, une seule fois | Chaque commit | Oui | Méthode par l'ontologie |
+| Même règle appliquée à deux endroits : test de concordance sur un jeu de cas commun | Chaque commit | Oui | `../archi/architecture.md` |
+| Essai sur l'application réelle (parcours critiques) | Livraison, et après chaque refonte d'interface | Oui | `../../design/ux-ui/ui-architecture.md` |
 | Sens des dépendances respecté, aucun cycle | Chaque commit | Oui | `../archi/architecture.md` |
 | Aucun secret dans le dépôt ni les artefacts | Chaque commit | Oui | `../security/code-security.md` |
 | Chaque exception à un contrôle porte un motif ; aucune date de réexamen dépassée | Chaque commit | Oui | `check-exceptions.md` |
@@ -194,6 +211,28 @@ Code exclu de la mesure : uniquement le code généré et la configuration, list
 | Cohérence métier (rapport par l'IA) | Avant archivage | Non, décision humaine | Ce fichier |
 | Relecture humaine | Avant intégration | Oui | Ce fichier |
 | Dépendances : failles connues, maintenance | Voir la fiche | Voir la fiche | `../security/dependencies.md` |
+
+### Les niveaux de contrôle et leur durée
+
+Chaque niveau a une **durée maximale**. Un contrôle qui ne tient pas dans son niveau descend au niveau suivant ; il n'allonge jamais le niveau du dessus. Une CI qui dure des heures n'est plus lancée, ou plus attendue : elle ne protège plus rien.
+
+| Niveau | Quand | Contenu | Durée maximale |
+|---|---|---|---|
+| **Commit** | Chaque commit (hook) | Contrôles communs, mise en forme, analyse du code, tests de la partie touchée | 3 minutes |
+| **Fin de fonction** | Avant le passage du juge | Toute la suite, couverture, mutation des fichiers modifiés (en arrière-plan) | 10 minutes |
+| **Livraison** | Avant intégration, sur la version fusionnée | Tout, y compris la mutation du code métier touché et l'essai sur l'application réelle | 25 minutes |
+| **Nuit** | Chaque nuit, sur la branche principale | Mutation complète, découpée en lots de 150 minutes au plus | 150 minutes par lot |
+
+- La **mutation** ne bloque qu'à la livraison. En fin de fonction, ses survivants vont dans une liste de suivi du changement (le bilan de `tasks.md`) et se traitent à la tâche suivante. Exception : un survivant sur une **règle critique** est bloquant dès le passage du juge.
+- La durée réelle de chaque niveau est **mesurée** et notée à chaque revue de dérive. Un niveau qui dépasse sa durée est corrigé (découpage, parallélisme, ciblage) avant d'ajouter un contrôle.
+- Le résumé de la nuit liste les lots coupés, les survivants et les dépassements de délai ; il est lu au début de la journée suivante.
+
+### Prouver que le code intégré est celui qui a été contrôlé
+
+- Une CI lancée sur une copie de travail qui continue à changer ne prouve rien. On contrôle une **copie figée** (révision ou copie dédiée), et on ne modifie ni le code ni les scripts de contrôle pendant qu'elle tourne.
+- Le verdict est attaché à une **empreinte** de ce qui a été contrôlé (identifiant de révision, ou empreinte de l'arbre des fichiers). Avant d'intégrer, on vérifie que l'empreinte de ce qu'on intègre est la même.
+- La copie de CI n'emporte jamais les fichiers privés (secrets, configuration locale, données réelles) : elle part de ce que suit git.
+- Après une fusion, **toute** la batterie de contrôles est relancée : une fusion peut perdre du code sans conflit visible.
 
 ### Lancer les bons contrôles au bon moment
 
@@ -212,12 +251,14 @@ Les contrôles lancés dépendent de ce qu'on a touché. Un échec qui se voit e
 
 ### Qui implémente quoi
 
-- **Fourni par la boîte à outils**, identique pour tous les projets : [`tools/toolbox-checks/`](../../tools/toolbox-checks/README.md) — vocabulaire, traçabilité, génération des lignes « Test », contrôles avant archivage, hook git. Le projet le copie et l'active ; il ne le réécrit pas.
+- **Fourni par la boîte à outils**, identique pour tous les projets : [`tools/toolbox-checks/`](../../tools/toolbox-checks/README.md) — vocabulaire, traçabilité, index des décisions, génération des lignes « Test », contrôles avant archivage, hook git. Le projet le copie et l'active ; il ne le réécrit pas.
 - **Implémenté par chaque projet**, car dépendant de sa stack : la commande de tests, la mesure de couverture (lignes, branches) avec les seuils ci-dessus et la règle sans recul, le test de mutation, le contrôle du sens des dépendances, le détecteur de secrets, le contrôle des exceptions. Branchés dans `commit_commands` de `toolbox-checks.json` et dans la CI.
 
 | Contrôle | Commande |
 |---|---|
 | Chaque commit | `toolbox_checks.py commit` (via le hook git) |
+| Index des décisions seul | `toolbox_checks.py decisions` |
 | Mise à jour des lignes « Test » | `toolbox_checks.py traceability --write` |
 | Mise à jour des extraits de spécification | `toolbox_checks.py extract` |
 | Avant archivage | `toolbox_checks.py release doc/changes/<nom> --archive` |
+| Archiver une décision sans code | `toolbox_checks.py release doc/changes/<nom> --decision --archive` |

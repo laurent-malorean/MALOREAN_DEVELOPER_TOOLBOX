@@ -9,9 +9,11 @@ developer/driven-development/development-workflow.md :
                  critères et règles testables couverts par un test
                  (--strict : bloquant ; --write : génère les lignes « Test »)
   extract        génère l'extrait de spécification de chaque changement en cours
-  commit         vocabulary + traceability + lignes « Test » et extraits à jour,
+  decisions      index des décisions : chaque changement cité existe, une seule fois
+  commit         vocabulary + traceability + decisions + lignes « Test » et extraits à jour,
                  puis commandes du projet
-  release        contrôles avant archivage d'un changement (--archive : archive)
+  release        contrôles avant archivage d'un changement (--archive : archive ;
+                 --decision : décision sans code, proposition seule)
 
 Python 3.9+, bibliothèque standard uniquement.
 Configuration optionnelle : toolbox-checks.json à la racine du projet.
@@ -518,6 +520,63 @@ def sync_extracts(cfg: Config) -> List[str]:
     return messages
 
 
+# --------------------------------------------------------------------------- décisions
+
+ARCHIVE_REF = re.compile(r"archive/([^\s/)\]`|]+)")
+IN_FORCE = re.compile(r"^en vigueur$", re.IGNORECASE)
+REPLACED = re.compile(r"^remplacée par\b", re.IGNORECASE)
+
+
+def check_decisions(cfg: Config) -> Tuple[List[str], List[str]]:
+    """Index des décisions de l'ontologie (Date | Décision | Changement | Statut) :
+    chaque changement cité existe dans l'archive, une seule fois ; le statut est
+    « En vigueur » ou « Remplacée par » un changement lui-même indexé.
+    Un changement archivé absent de l'index : avertissement."""
+    errors: List[str] = []
+    rows = []
+    for path in _markdown_files(cfg.ontology_dir):
+        for cells in _table_rows(_section(path.read_text(encoding="utf-8"), "Index des décisions")):
+            if any(cells):
+                rows.append((path, cells))
+
+    cited: Dict[str, Path] = {}
+    for path, cells in rows:
+        refs = ARCHIVE_REF.findall(cells[2]) if len(cells) > 2 else []
+        if not refs:
+            errors.append(f"{_rel(cfg, path)} : décision sans changement archivé cité « {' | '.join(cells)} »")
+        for name in refs:
+            if name in cited:
+                errors.append(f"{_rel(cfg, path)} : changement cité deux fois dans l'index « {name} »")
+            cited[name] = path
+            if not (cfg.archive_dir / name).is_dir():
+                errors.append(f"{_rel(cfg, path)} : changement archivé introuvable « archive/{name} »")
+
+    for path, cells in rows:
+        if len(cells) < 4:
+            continue  # index sans colonne « Statut » : toléré
+        status, own = cells[3], ARCHIVE_REF.findall(cells[2])
+        if IN_FORCE.match(status):
+            continue
+        if not REPLACED.match(status):
+            errors.append(f"{_rel(cfg, path)} : statut « {status} » : attendu « En vigueur » ou « Remplacée par archive/<dossier> »")
+            continue
+        replacements = ARCHIVE_REF.findall(status)
+        if not replacements:
+            errors.append(f"{_rel(cfg, path)} : « {status} » ne cite pas le changement qui remplace la décision")
+        for name in replacements:
+            if name in own:
+                errors.append(f"{_rel(cfg, path)} : une décision ne se remplace pas elle-même « {name} »")
+            elif name not in cited:
+                errors.append(f"{_rel(cfg, path)} : décision remplaçante absente de l'index « archive/{name} »")
+
+    warnings = []
+    if cfg.archive_dir.is_dir():
+        for folder in sorted(d for d in cfg.archive_dir.iterdir() if d.is_dir()):
+            if folder.name not in cited:
+                warnings.append(f"{_rel(cfg, folder)} : changement archivé absent de l'index des décisions")
+    return errors, warnings
+
+
 # --------------------------------------------------------------------------- livraison
 
 def check_release(cfg: Config, change: Path) -> List[str]:
@@ -594,6 +653,32 @@ def check_release(cfg: Config, change: Path) -> List[str]:
     return errors
 
 
+DECISION_DATE = re.compile(r"^\s*[-*]?\s*Validée le\s*:\s*\d{4}-\d{2}-\d{2}\s*$", re.MULTILINE)
+
+
+def check_decision_release(cfg: Config, change: Path) -> List[str]:
+    """Contrôles avant archivage d'une décision sans code : proposition seule, aucune
+    exigence touchée, rubrique « Décision » remplie et datée par l'humain, rien à clarifier."""
+    change = Path(change).resolve()
+    ids, errors = touched_ids(change)
+    if errors:
+        return errors
+    proposal = change / "proposal.md"
+    if ids:
+        errors.append(f"{_rel(cfg, proposal)} : une décision qui touche des exigences suit le flux complet ({', '.join(ids)})")
+    text = proposal.read_text(encoding="utf-8")
+    decision = [l.strip() for l in _section(text, "Décision") if l.strip()]
+    if not [l for l in decision if not l.startswith("<") and not DECISION_DATE.match(l)]:
+        errors.append(f"{_rel(cfg, proposal)} : rubrique « Décision » vide")
+    if not DECISION_DATE.search("\n".join(decision)):
+        errors.append(f"{_rel(cfg, proposal)} : ligne « Validée le : AAAA-MM-JJ » absente de la rubrique « Décision »")
+    for path in _markdown_files(change):
+        for number, line in _lines_outside_fences(path.read_text(encoding="utf-8")):
+            if CLARIFY.search(line):
+                errors.append(f"{_rel(cfg, path)}:{number} : point « À clarifier » non tranché")
+    return errors
+
+
 def archive_change(cfg: Config, change: Path, today: Optional[str] = None) -> Path:
     change = Path(change).resolve()
     today = today or datetime.date.today().isoformat()
@@ -627,10 +712,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     t.add_argument("--strict", action="store_true", help="un critère ou une règle sans test bloque")
     t.add_argument("--write", action="store_true", help="régénère les lignes « Test » et la couverture")
     sub.add_parser("extract", help="génère l'extrait de spécification des changements en cours")
+    sub.add_parser("decisions", help="index des décisions : changements cités existants et uniques")
     sub.add_parser("commit", help="contrôles avant commit")
     r = sub.add_parser("release", help="contrôles avant archivage d'un changement")
     r.add_argument("change", help="dossier du changement (doc/changes/<nom>)")
     r.add_argument("--archive", action="store_true", help="archive le changement si tout passe")
+    r.add_argument("--decision", action="store_true", help="décision sans code : proposition seule")
     args = parser.parse_args(argv)
     cfg = load_config(Path(args.root))
 
@@ -652,10 +739,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"[Extraits] {'OK' if not errors else f'{len(errors)} erreur(s)'}")
         return 0 if not errors else 1
 
+    if args.command == "decisions":
+        errors, warnings = check_decisions(cfg)
+        return 0 if _report("Décisions", errors, warnings) else 1
+
     if args.command == "commit":
         ok = _report("Vocabulaire", check_vocabulary(cfg))
         errors, warnings = check_traceability(cfg)
         ok = _report("Traçabilité", errors, warnings) and ok
+        errors, warnings = check_decisions(cfg)
+        ok = _report("Décisions", errors, warnings) and ok
         written = [f"régénéré : {_rel(cfg, p)}" for p in write_test_lines(cfg)]
         messages = written + sync_extracts(cfg)
         extract_errors = [m[2:] for m in messages if m.startswith("✗")]
@@ -678,7 +771,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not change.is_dir():
             print(f"  ✗ dossier introuvable : {args.change}")
             return 1
-        ok = _report("Livraison", check_release(cfg, change))
+        check = check_decision_release if args.decision else check_release
+        ok = _report("Livraison", check(cfg, change))
         if ok and args.archive:
             print(f"  archivé : {_rel(cfg, archive_change(cfg, change))}")
         return 0 if ok else 1

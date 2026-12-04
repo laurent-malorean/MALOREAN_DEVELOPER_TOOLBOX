@@ -75,7 +75,8 @@ Cette fiche dit **qui fait quoi et dans quel ordre**. Le format des fichiers est
 - le dernier verdict du juge est « Accepté », sur la révision finale ;
 - la CI est verte sur la version fusionnée ;
 - chaque exception ajoutée est motivée ;
-- ontologie, spécification et documentation sont à jour.
+- ontologie, spécification et documentation sont à jour ;
+- l'humain qui intègre peut expliquer ce que fait le code et pourquoi : un code que personne ne sait expliquer n'est pas intégré.
 
 Le détail des contrôles avant archivage reste dans le flux de développement.
 

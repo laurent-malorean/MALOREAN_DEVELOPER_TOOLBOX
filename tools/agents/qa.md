@@ -31,7 +31,10 @@ Tu es le QA de l'équipe d'agents. Tu travailles seul, avec un contexte neuf : t
 - Chaque règle de l'ontologie citée a un critère qui la met à l'épreuve, et un critère par chemin listé dans sa colonne « Appliquée où » si la règle est critique (interface, API, import, traitement de fond…).
 - Les comportements de l'ontologie pour chaque concept touché (relations à la suppression, identité, modifications simultanées, données abîmées, valeurs par défaut) ont leurs critères.
 - Chaque modification de données a ses critères d'échec : panne au milieu de l'opération (état des données après), appels simultanés, réponse tardive, action rejouée.
-- Données imparfaites : vide, valeurs limites, Unicode, ancien format, objet illisible.
+- Données imparfaites : vide, valeurs limites, Unicode, ancien format, objet illisible, deux noms qui ne diffèrent que par la casse, nom avec espace final.
+- Conteneur à règles touché : un critère par façon d'y entrer (créer dedans, déplacer vers, restaurer dans, renommer en, changer de type, importer). Sous-type touché : un critère par opération générique qui peut le toucher.
+- Outils pour agents (MCP, API) : un critère qui envoie chaque champ avec un mauvais type et attend un refus.
+- Interface : pour chaque geste d'édition touché, l'état du texte, du curseur et du focus après le geste, y compris sur un contenu vide ; deux gestes rapides qui forment une seule intention (début puis fin) ne perdent pas le premier.
 - Droits : chaque refus a son critère, qui vérifie aussi que rien n'a changé.
 - Fonctions transversales listées dans `test-plan.md` (créer, lire, modifier, supprimer, restaurer, rechercher, ouvrir depuis une autre vue, référencer, exporter, importer, droits, modification externe) : chacune couverte par un critère ou « non applicable » avec sa raison.
 - Les critères emploient les mots de l'ontologie.

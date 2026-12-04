@@ -5,6 +5,7 @@ date: 2026-12-04
 origine: audits d'architecture de projets développés par agents (2026)
 voir_aussi:
   - robustness.md
+  - performance.md
   - ../security/code-security.md
   - ../security/dependencies.md
   - ../driven-development/development-workflow.md
@@ -33,6 +34,7 @@ L'architecture n'est pas le rangement des dossiers : c'est **qui a le droit de d
 
 - Une action métier a **un seul cas d'usage**, quel que soit le point d'entrée : interface, API, import, traitement automatique, agent. Les points d'entrée ne font que traduire et appeler.
 - Aucune règle métier n'est recopiée dans la présentation. Une validation anticipée côté interface est permise si elle est nommée comme telle et que le cas d'usage revalide.
+- **Une règle appliquée à deux endroits a un test de concordance.** Quand une règle doit vivre deux fois sans pouvoir être générée d'une source unique (validation anticipée dans l'interface, deux langages, client et serveur), ses cas sont écrits **une fois**, dans un fichier de données commun (entrée, résultat attendu), et ce même fichier est joué par les tests des deux côtés. Un cas ajouté d'un côté s'applique à l'autre. Exemple réel : la règle des noms de dossier, appliquée dans l'écran et dans le cœur de l'application, avait divergé sans qu'aucun test ne le voie.
 - Deux variantes légitimes portent deux noms distincts (exemple : « renommer » et « enregistrer automatiquement »).
 - **Contrôle** : pour une règle critique, un test paramétré passe par **chaque point d'entrée** avec le même état initial et vérifie le même état final et les mêmes refus. Tout nouveau point d'entrée est ajouté à ce test.
 
@@ -57,6 +59,8 @@ Préférer un type impossible à construire dans un état invalide à une vérif
 
 - Chaque type, schéma, catalogue ou document normatif a **une seule source**. Une copie générée indique sa source et son générateur ; la régénérer ne produit aucun écart.
 - Code non couvert par les tests ≠ code mort : voir « La couverture de tests » dans le flux de développement. Avant de supprimer, chercher les usages réels : imports, appels dynamiques, configuration, registres, scripts, consommateurs externes. Une recherche de texte seule ne suffit pas.
+- À l'inverse, **du code appelé seulement par des tests** n'a aucun appelant de production : on compte les appelants hors tests. Une règle dans ce cas est une règle **non appliquée** (règle 3), à brancher ou à supprimer ; le reste est classé « à décider », jamais supprimé d'office. Exemple réel : une règle de nettoyage des références existait, testée, mais rien ne l'appelait.
+- Un nom exporté que rien n'importe cesse d'être exporté.
 - Supprimer un test n'est permis que si le comportement qu'il protège est supprimé aussi.
 
 ### 6. Découper par cohésion, pas par taille

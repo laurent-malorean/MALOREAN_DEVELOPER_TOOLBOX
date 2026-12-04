@@ -33,11 +33,18 @@ Le flux de développement fixe le TDD et les seuils de couverture et de mutation
 - Règle critique accessible par plusieurs points d'entrée → un test par point d'entrée.
 - Format externe → tests générés par propriétés ; concurrence → horloge et ordonnancement contrôlés (voir `../archi/robustness.md`).
 - Parcours critique → test de bout en bout, en nombre limité, sur l'application réellement construite.
-- Résultat non binaire (recherche, classement, IA, temps de réponse) → corpus de référence versionné et mesure (pertinence, rappel, latence au 95ᵉ centile), comparée à la mesure précédente.
+- Résultat non binaire (recherche, classement, IA, temps de réponse) → corpus de référence versionné et mesure (pertinence, rappel, latence au 95ᵉ centile), comparée à la mesure précédente. Un seuil de pertinence est **calibré sur une mesure** : par exemple, juste au-dessus du meilleur score obtenu par des questions sans rapport (0,85 quand ce score vaut 0,842). L'écran distingue « rien de proche » de « liste coupée par la limite ».
 
 ### 3. Les doubles de test respectent le vrai contrat
 
 Un faux stockage ou un faux service est vérifié contre le même contrat que l'adaptateur réel. Au moins un test d'intégration par adaptateur passe par le vrai.
+
+Ce que les doubles cachent le plus souvent, d'après les bugs observés :
+
+- **Les modes du transport réel.** Un contenu binaire, ou volumineux, est testé sur **chaque** mode de la plateforme réelle (par exemple un canal direct et son mode de repli). Exemple réel : un fichier binaire envoyé brut était perdu quand le transport basculait sur son second mode.
+- **Les règles de la plateforme réelle** : politique de sécurité de la fenêtre, droits du système, sandbox. Un export qui sort vide sans erreur est un échec.
+- **Les versions des outils externes.** Un outil externe est **sondé** sur ses capacités (option acceptée, version) au lieu d'être présumé ; un test couvre la version minimale et la plus récente supportées.
+- **L'état global des bibliothèques** (cache, registre, journal global) qui fuit d'un test à l'autre : chaque test part d'un état connu.
 
 ### 4. Les fonctions transversales sont vérifiées
 
@@ -45,7 +52,7 @@ Un faux stockage ou un faux service est vérifié contre le même contrat que l'
 
 ### 5. Un verdict se lit sans ambiguïté
 
-- Un test non exécuté n'est pas un test réussi. Le rapport montre le nombre de tests exécutés et les exclusions.
+- Un test non exécuté n'est pas un test réussi. Le rapport montre le nombre de tests exécutés et les exclusions. Un test qui se termine en silence quand une ressource manque est une exception, déclarée comme telle (voir `../driven-development/check-exceptions.md`).
 - Résultat de mutation : on rapporte séparément mutants détectés, survivants, non compilables et délais dépassés. Le pourcentage indique toujours son dénominateur.
 - Un mutant survivant sur une règle critique bloque la livraison, sauf exception écrite (voir `../driven-development/check-exceptions.md`).
 - Un test instable n'est ni relancé jusqu'au vert ni allongé : on cherche la cause. Un test qui passe au deuxième essai ne prouve pas que le premier échec était sans conséquence.
@@ -54,6 +61,14 @@ Un faux stockage ou un faux service est vérifié contre le même contrat que l'
 ### 6. Les contrôles eux-mêmes sont éprouvés
 
 Un contrôle automatique (architecture, droits, vocabulaire, couverture) est une hypothèse tant qu'on ne l'a pas vu refuser une violation. À sa mise en place, puis à chaque modification : introduire une violation dans une copie jetable et vérifier qu'il échoue pour la bonne raison, et qu'un cas conforme passe.
+
+L'outillage de test fait partie de ce qu'on éprouve : un cache incrémental qui garde un ancien verdict, deux exécutions parallèles qui partagent un dossier, un outil de mutation dont les mutants ne compilent pas donnent des résultats faux et verts. Règles de fiabilité de la mutation : voir « Le test de mutation » dans le flux de développement.
+
+### 7. Tester ce que voit l'utilisateur
+
+- Une interface se vérifie sur le **dessin réel** (taille, position, visibilité, possibilité de cliquer), pas sur la présence d'un élément dans la page.
+- Un geste d'édition se vérifie par l'état du texte, du curseur et du focus **après** le geste, y compris sur un contenu vide.
+- L'essai sur l'application réellement construite est rejoué après chaque refonte d'interface, pas seulement à la livraison. Exemple réel : non rejoué pendant une semaine de refonte, il échouait sur 5 scénarios de la branche principale.
 
 ## Ce que l'outil commun ne prouve pas
 
