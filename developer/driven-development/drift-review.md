@@ -62,7 +62,7 @@ Chacun prend un échantillon, pas tout le projet.
 4. **Lisibilité pour un agent neuf.** Donner à un agent sans historique **une question** : « où est appliquée la règle X, et quel test la prouve ? ». Ne pas lui donner la réponse. Noter s'il trouve, combien de fichiers il ouvre, où il hésite. Une hésitation de vocabulaire se tranche dans l'ontologie.
 5. **Récidive.** Pour chaque famille de bugs revenue depuis la dernière revue : niveau de capitalisation atteint (voir `bug-fixing.md`), le contrôle couvrait-il le chemin du nouveau bug ?
 
-Une revue sur deux, ajouter un des audits réguliers, à tour de rôle (`audits.md`). L'examen « Exceptions » de chaque revue retire, dans une copie jetable, les exceptions d'une famille et rejoue leur contrôle (`check-exceptions.md`).
+À chaque revue, ajouter un des quatre audits réguliers, à tour de rôle (`audits.md`). L'examen « Exceptions » de chaque revue retire, dans une copie jetable, les exceptions d'une famille et rejoue leur contrôle (`check-exceptions.md`).
 
 ## 3. La dette
 

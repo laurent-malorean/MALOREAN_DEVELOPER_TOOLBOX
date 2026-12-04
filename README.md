@@ -13,11 +13,13 @@ Boîte à outils pour **développer avec une équipe d'agents IA** (QA, architec
 | `developer/operations/` | Observabilité et diagnostic |
 | `developer/ai-agent/` | Règles de travail de l'agent IA ; contexte à donner aux agents ; équipe d'agents séquentielle (architecte, QA, designer, développeur, juge) |
 | `design/ux-ui/` | Lois UI ; architecture de l'interface (composants, patrons, accessibilité) |
-| `tools/agents/` | Définitions des agents de l'équipe, prêtes à copier dans `.claude/agents/` |
-| `tools/templates/change/` | Modèles des fichiers d'une PR, prêts à copier dans `doc/changes/_templates/` |
-| `tools/toolbox-checks/` | Contrôles communs prêts à copier dans un projet (vocabulaire, traçabilité, index des décisions, livraison), indépendants de la stack |
+| `tools/agents/` | Définitions des agents de l'équipe (copiées dans `.claude/agents/`) |
+| `tools/commands/` | Commande `/change`, qui mène l'équipe d'agents de la demande à l'archivage (copiée dans `.claude/commands/`) |
+| `tools/templates/` | Modèles des fichiers d'une PR (`change/`), manifeste et configuration d'un projet (`project/`) |
+| `tools/toolbox-checks/` | Contrôles communs (vocabulaire, traçabilité, exceptions, index des décisions, livraison), indépendants de la stack |
+| `tools/install/` | Installation, mise à jour et vérification de la copie de la boîte à outils dans un projet |
 
-Pour démarrer ou reprendre un projet : [project-bootstrap.md](developer/driven-development/project-bootstrap.md).
+Pour installer la boîte à outils dans un projet ou la mettre à jour : [tools/install/README.md](tools/install/README.md). Pour démarrer ou reprendre un projet : [project-bootstrap.md](developer/driven-development/project-bootstrap.md). Versions et actions à faire dans les projets : [CHANGELOG.md](CHANGELOG.md).
 
 ## Spécifications
 

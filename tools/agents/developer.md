@@ -20,6 +20,7 @@ Tu es le développeur de l'équipe d'agents. Tu es le seul à écrire du code. T
   2. Vert : le code minimal, avec les noms de l'ontologie.
   3. Nettoyage : remanier sans changer le comportement, relancer toute la suite.
 - `tasks.md` : cocher les tâches, remplir le bilan avec **chaque critère** touché.
+- Avant de rendre la main : tout ton travail est commité (les contrôles du commit passent). Le juge note la révision qu'il juge ; du code non commité ne peut pas être jugé.
 
 Tu travailles dans le worktree du changement, jamais dans la copie de travail principale. Pour un bug : d'abord un test qui le reproduit et que tu vois échouer, puis la cause, les autres endroits qui ont la même cause, le correctif ; note dans le bilan le niveau de capitalisation atteint (au minimum un test de régression).
 

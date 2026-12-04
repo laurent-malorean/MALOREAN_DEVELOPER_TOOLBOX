@@ -1,4 +1,6 @@
 """Tests des contrôles communs. Lancer : python3 -m unittest discover tools/toolbox-checks/tests"""
+import datetime
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -88,6 +90,26 @@ class Project:
     def config(self):
         return tc.load_config(self.root)
 
+    def git(self, *args):
+        return subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+             "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
+            cwd=self.root, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+
+    def commit(self):
+        """Commite tout l'état courant ; renvoie la révision."""
+        if not (self.root / ".git").exists():
+            self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", "état")
+        return self.git("rev-parse", "HEAD")
+
+    def judge(self, review="## Passage 1\nVerdict : Accepté\nRévision : {rev}\n"):
+        """Commite le code, puis écrit la revue du juge sur cette révision."""
+        rev = self.commit()
+        return self.write("doc/changes/demo/review.md", review.format(rev=rev))
+
     def close(self):
         self._tmp.cleanup()
 
@@ -97,6 +119,7 @@ class Base(unittest.TestCase):
         self.p = Project()
         self.p.write("doc/ontology/ontology.md", ONTOLOGY)
         self.p.write("doc/specs/bidules.md", SPEC)
+        self.p.write("toolbox-checks.json", '{"test_paths": ["tests"]}')
 
     def tearDown(self):
         self.p.close()
@@ -233,11 +256,11 @@ class ReleaseTest(Base):
     def _change(self, tasks):
         self.p.write("doc/changes/demo/proposal.md", PROPOSAL)
         self.p.write("doc/changes/demo/tasks.md", tasks)
-        self.p.write("doc/changes/demo/review.md", "## Passage 1\nVerdict : Accepté\n")
         self.p.write(
             "tests/test_a.py",
             "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n# @rule bidule.jamais-vide\n",
         )
+        self.p.judge()
         return self.p.root / "doc/changes/demo"
 
     DONE = (
@@ -374,12 +397,14 @@ class ReviewVerdictTest(Base):
     def _change(self, review):
         self.p.write("doc/changes/demo/proposal.md", PROPOSAL)
         self.p.write("doc/changes/demo/tasks.md", ReleaseTest.DONE)
-        if review is not None:
-            self.p.write("doc/changes/demo/review.md", review)
         self.p.write(
             "tests/test_a.py",
             "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n# @rule bidule.jamais-vide\n",
         )
+        if review is None:
+            self.p.commit()
+        else:
+            self.p.judge(review)
         return self.p.root / "doc/changes/demo"
 
     def test_missing_review_blocks(self):
@@ -387,13 +412,56 @@ class ReviewVerdictTest(Base):
         self.assertTrue(any("review.md" in e for e in errors))
 
     def test_last_verdict_must_be_accepted(self):
-        review = "## Passage 1\nVerdict : Accepté\n\n## Passage 2\nVerdict : À reprendre\n"
+        review = "## Passage 1\nVerdict : Accepté\nRévision : {rev}\n\n## Passage 2\nVerdict : À reprendre\nRévision : {rev}\n"
         errors = tc.check_release(self.p.config(), self._change(review))
         self.assertTrue(any("verdict" in e.lower() for e in errors))
 
     def test_accepted_last_verdict_passes(self):
-        review = "## Passage 1\nVerdict : À reprendre\n\n## Passage 2\nVerdict : Accepté\n"
+        review = "## Passage 1\nVerdict : À reprendre\nRévision : {rev}\n\n## Passage 2\nVerdict : Accepté\nRévision : {rev}\n"
         self.assertEqual(tc.check_release(self.p.config(), self._change(review)), [])
+
+    def test_revision_missing_from_last_passage_blocks(self):
+        review = "## Passage 1\nVerdict : À reprendre\nRévision : {rev}\n\n## Passage 2\nVerdict : Accepté\n"
+        errors = tc.check_release(self.p.config(), self._change(review))
+        self.assertTrue(any("révision jugée" in e for e in errors), errors)
+
+    def test_unknown_revision_blocks(self):
+        review = "## Passage 1\nVerdict : Accepté\nRévision : 0123456789abcdef0123456789abcdef01234567\n"
+        errors = tc.check_release(self.p.config(), self._change(review))
+        self.assertTrue(any("inconnue" in e for e in errors), errors)
+
+    def test_code_committed_after_judgement_blocks(self):
+        change = self._change("## Passage 1\nVerdict : Accepté\nRévision : {rev}\n")
+        self.p.write("src/app.py", "x = 2\n")
+        self.p.commit()
+        errors = tc.check_release(self.p.config(), change)
+        self.assertTrue(any("src/app.py" in e and "juge" in e for e in errors), errors)
+
+    def test_uncommitted_code_change_blocks(self):
+        change = self._change("## Passage 1\nVerdict : Accepté\nRévision : {rev}\n")
+        self.p.write("tests/test_a.py", "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n# @rule bidule.jamais-vide\nx = 1\n")
+        errors = tc.check_release(self.p.config(), change)
+        self.assertTrue(any("tests/test_a.py" in e and "juge" in e for e in errors), errors)
+
+    def test_new_untracked_file_blocks(self):
+        change = self._change("## Passage 1\nVerdict : Accepté\nRévision : {rev}\n")
+        self.p.write("src/nouveau.py", "x = 1\n")
+        errors = tc.check_release(self.p.config(), change)
+        self.assertTrue(any("src/nouveau.py" in e for e in errors), errors)
+
+    def test_documentation_change_after_judgement_passes(self):
+        change = self._change("## Passage 1\nVerdict : Accepté\nRévision : {rev}\n")
+        self.p.write("doc/changes/demo/notes.md", "Relecture faite.\n")
+        self.p.commit()
+        self.assertEqual(tc.check_release(self.p.config(), change), [])
+
+    def test_no_git_repository_blocks(self):
+        self.p.write("doc/changes/demo/proposal.md", PROPOSAL)
+        self.p.write("doc/changes/demo/tasks.md", ReleaseTest.DONE)
+        self.p.write("tests/test_a.py", "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n")
+        self.p.write("doc/changes/demo/review.md", "Verdict : Accepté\nRévision : abcdef1\n")
+        errors = tc.check_release(self.p.config(), self.p.root / "doc/changes/demo")
+        self.assertTrue(any("git" in e for e in errors), errors)
 
 
 class ScopedReleaseTest(Base):
@@ -402,8 +470,8 @@ class ScopedReleaseTest(Base):
         self.change = self.p.root / "doc/changes/demo"
         self.p.write("doc/changes/demo/proposal.md", PROPOSAL)
         self.p.write("doc/changes/demo/tasks.md", ReleaseTest.DONE)
-        self.p.write("doc/changes/demo/review.md", "Verdict : Accepté\n")
         self.p.write("tests/test_a.py", "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n")
+        self.p.judge("Verdict : Accepté\nRévision : {rev}\n")
 
     def errors(self):
         return tc.check_release(self.p.config(), self.change)
@@ -428,7 +496,7 @@ class ScopedReleaseTest(Base):
         self.assertTrue(any("test-plan.md" in e for e in self.errors()))
 
     def test_template_verdict_line_is_not_accepted(self):
-        self.p.write("doc/changes/demo/review.md", "Verdict : Accepté | À reprendre\n")
+        self.p.write("doc/changes/demo/review.md", "Verdict : Accepté | À reprendre\nRévision : abcdef1\n")
         self.assertTrue(any("verdict" in e.lower() for e in self.errors()))
 
 
@@ -469,7 +537,7 @@ class SelfExclusionTest(Base):
 class EdgeCaseTest(Base):
     def test_binary_and_excluded_glob_files_are_skipped(self):
         (self.p.root / "img.bin").write_bytes(b"Zorglub\0\0")
-        self.p.write("toolbox-checks.json", '{"exclude_globs": ["generated/*"]}')
+        self.p.write("toolbox-checks.json", '{"test_paths": ["tests"], "exclude_globs": ["generated/*"]}')
         self.p.write("generated/x.py", "Zorglub\n")
         self.assertEqual(tc.check_vocabulary(self.p.config()), [])
 
@@ -725,9 +793,9 @@ class CliTest(Base):
     def test_commit_command_runs_project_commands(self):
         self._complete_tests()
         self.run_cli("traceability", "--write")
-        self.p.write("toolbox-checks.json", '{"commit_commands": ["true"]}')
+        self.p.write("toolbox-checks.json", '{"test_paths": ["tests"], "commit_commands": ["true"]}')
         self.assertEqual(self.run_cli("commit")[0], 0)
-        self.p.write("toolbox-checks.json", '{"commit_commands": ["false"]}')
+        self.p.write("toolbox-checks.json", '{"test_paths": ["tests"], "commit_commands": ["false"]}')
         code, out = self.run_cli("commit")
         self.assertEqual(code, 1)
         self.assertIn("échec", out)
@@ -736,7 +804,7 @@ class CliTest(Base):
         self._complete_tests()
         self.p.write("doc/changes/demo/proposal.md", PROPOSAL)
         self.p.write("doc/changes/demo/tasks.md", ReleaseTest.DONE)
-        self.p.write("doc/changes/demo/review.md", "Verdict : Accepté\n")
+        self.p.judge()
         code, out = self.run_cli("release", "doc/changes/demo", "--archive")
         self.assertEqual(code, 0, out)
         self.assertIn("archivé", out)
@@ -746,6 +814,113 @@ class CliTest(Base):
         code, out = self.run_cli("release", "doc/changes/absent")
         self.assertEqual(code, 1)
         self.assertIn("introuvable", out)
+
+
+class TestPathsTest(Base):
+    def test_annotation_outside_test_paths_is_not_a_test(self):
+        self.p.write("src/app.py", "# @spec bidules.creer.nominal\n")
+        _, warnings = tc.check_traceability(self.p.config())
+        self.assertTrue(any("bidules.creer.nominal" in w for w in warnings), warnings)
+
+    def test_missing_test_paths_is_error_when_something_to_trace(self):
+        self.p.write("toolbox-checks.json", "{}")
+        errors, _ = tc.check_traceability(self.p.config())
+        self.assertTrue(any("test_paths" in e for e in errors), errors)
+
+    def test_missing_test_paths_is_fine_on_an_empty_project(self):
+        p = Project()
+        try:
+            errors, _ = tc.check_traceability(p.config())
+            self.assertEqual(errors, [])
+        finally:
+            p.close()
+
+    def test_release_refuses_criterion_cited_only_in_production_code(self):
+        self.p.write("doc/changes/demo/proposal.md", PROPOSAL)
+        self.p.write("doc/changes/demo/tasks.md", ReleaseTest.DONE)
+        self.p.write("src/app.py", "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n")
+        self.p.judge()
+        errors = tc.check_release(self.p.config(), self.p.root / "doc/changes/demo")
+        self.assertTrue(any("critère sans test" in e for e in errors), errors)
+
+    def test_glob_test_path_covers_colocated_tests(self):
+        self.p.write("toolbox-checks.json", '{"test_paths": ["src/*.test.ts"]}')
+        self.p.write("src/deep/app.test.ts", "// @spec bidules.creer.nominal\n")
+        self.p.write("src/deep/app.ts", "// @spec bidules.creer.erreur\n")
+        tested = tc._tests_by_id(self.p.config())
+        self.assertIn("bidules.creer.nominal", tested)
+        self.assertNotIn("bidules.creer.erreur", tested)
+
+
+class ExceptionsTest(Base):
+    TODAY = datetime.date(2026, 12, 4)
+
+    def errors(self):
+        return tc.check_exceptions(self.p.config(), today=self.TODAY)[0]
+
+    def test_complete_exception_passes_and_is_counted(self):
+        self.p.write("src/a.py", "x = 1  # noqa: E501  # exception: E501 — URL de 140 caractères — revoir: 2027-01-15\n")
+        self.p.write("src/b.ts", "// eslint-disable-next-line no-console -- exception: no-console — sortie de l'outil en ligne de commande\n")
+        errors, counts = tc.check_exceptions(self.p.config(), today=self.TODAY)
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {"E501": 1, "no-console": 1})
+
+    def test_missing_reason_blocks(self):
+        self.p.write("src/a.py", "x = 1  # noqa  # exception: E501\n")
+        self.assertTrue(any("sans motif" in e for e in self.errors()))
+
+    def test_empty_reason_blocks(self):
+        self.p.write("src/a.py", "x = 1  # exception: E501 —  — revoir: 2027-01-15\n")
+        self.assertTrue(any("sans motif" in e for e in self.errors()))
+
+    def test_missing_rule_blocks(self):
+        self.p.write("src/a.py", "x = 1  # exception: — un motif\n")
+        self.assertTrue(any("sans règle" in e for e in self.errors()))
+
+    def test_past_review_date_blocks(self):
+        self.p.write("src/a.py", "# exception: E501 — motif — revoir: 2026-12-03\n")
+        self.assertTrue(any("dépassée" in e for e in self.errors()))
+
+    def test_review_date_beyond_90_days_blocks(self):
+        self.p.write("src/a.py", "# exception: E501 — motif — revoir: 2027-03-05\n")
+        self.assertTrue(any("90 jours" in e for e in self.errors()))
+
+    def test_review_date_at_90_days_passes(self):
+        self.p.write("src/a.py", "# exception: E501 — motif — revoir: 2027-03-04\n")
+        self.assertEqual(self.errors(), [])
+
+    def test_malformed_review_blocks(self):
+        self.p.write("src/a.py", "# exception: E501 — motif — revoir: bientôt\n")
+        self.assertTrue(any("AAAA-MM-JJ" in e for e in self.errors()))
+
+    def test_block_comment_closer_is_ignored(self):
+        self.p.write("src/a.css", "/* exception: color-no-hex — couleur imposée par la charte du client */\n")
+        self.assertEqual(self.errors(), [])
+
+    def test_code_and_mentions_are_not_exceptions(self):
+        self.p.write("src/a.py", "try:\n    pass\nexcept ValueError as exception:\n    pass\n# on journalise l'exception: puis on relance\n")
+        self.p.write("doc/regles.md", "# exception: sans motif dans la documentation\n")
+        self.p.write("NOTES.md", "* exception: sans motif dans un fichier Markdown\n")
+        self.assertEqual(self.errors(), [])
+
+    def test_commit_fails_on_exception_without_reason(self):
+        import contextlib
+        import io
+
+        self.p.write("tests/test_a.py", "# @spec bidules.creer.nominal\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            tc.main(["--root", str(self.p.root), "commit"])  # régénère les lignes « Test »
+        self.p.write("src/a.py", "x = 1  # exception: E501\n")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(tc.main(["--root", str(self.p.root), "commit"]), 1)
+        self.assertIn("[Exceptions] 1 erreur(s)", out.getvalue())
+
+
+class ToolboxCopyTest(Base):
+    def test_toolbox_copy_is_exempt_from_vocabulary(self):
+        self.p.write("doc/toolbox/developer/fiche.md", "Exemple : Zorglub devient Bidule.\n")
+        self.assertEqual(tc.check_vocabulary(self.p.config()), [])
 
 
 class ConfigTest(unittest.TestCase):

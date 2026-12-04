@@ -7,16 +7,21 @@ developer/driven-development/development-workflow.md :
   vocabulary     aucun mot refusé de l'ontologie dans le dépôt
   traceability   identifiants des tests connus, chaque exigence a un critère,
                  critères et règles testables couverts par un test
-                 (--strict : bloquant ; --write : génère les lignes « Test »)
+                 (--strict : bloquant ; --write : génère les lignes « Test ») ;
+                 seules les annotations des chemins de test (test_paths) comptent
+  exceptions     chaque exception à un contrôle porte sa règle, son motif et,
+                 si elle est temporaire, une date de réexamen ni dépassée ni à plus de 90 jours
   extract        génère l'extrait de spécification de chaque changement en cours
   decisions      index des décisions : chaque changement cité existe, une seule fois
-  commit         vocabulary + traceability + decisions + lignes « Test » et extraits à jour,
-                 puis commandes du projet
-  release        contrôles avant archivage d'un changement (--archive : archive ;
+  commit         vocabulary + traceability + exceptions + decisions + lignes « Test »
+                 et extraits à jour, puis commandes du projet
+  release        contrôles avant archivage d'un changement, dont le verdict du juge lié
+                 à la révision jugée (--archive : archive ;
                  --decision : décision sans code, proposition seule)
 
 Python 3.9+, bibliothèque standard uniquement.
-Configuration optionnelle : toolbox-checks.json à la racine du projet.
+Configuration : toolbox-checks.json à la racine du projet (test_paths obligatoire
+dès que le projet a une spécification ou une règle).
 """
 import argparse
 import datetime
@@ -48,6 +53,13 @@ TEST_LINE = re.compile(r"^\s*-\s*Test\s*:")
 UNCHECKED_TASK = re.compile(r"^\s*-\s*\[ \]")
 RULE_CITATION = re.compile(rf"ontologie\s*›\s*({ID})")
 VERDICT = re.compile(r"^\s*Verdict\s*:\s*(Accepté|À reprendre)\s*$", re.IGNORECASE | re.MULTILINE)
+REVISION = re.compile(r"^\s*Révision\s*:\s*`?([0-9a-fA-F]{7,40})`?\s*$", re.MULTILINE)
+PASSAGE_HEADING = re.compile(r"^##\s+Passage\b", re.MULTILINE)
+# Une exception : « exception: » juste après un marqueur de commentaire.
+EXCEPTION = re.compile(r"(?:#|//|/\*|\*|--|;|<!--)\s*exception:(.*)$")
+EXCEPTION_REVIEW = re.compile(r"^revoir:\s*(\S+)$")
+EXCEPTION_MAX_DAYS = 90
+TOOLBOX_COPY = "toolbox"  # doc/toolbox/ : copie des fiches de la boîte à outils, jamais analysée
 EXTRACT_NAME = "spec-extract.md"
 EXTRACT_HEADER = (
     "<!-- Généré par toolbox-checks à partir de doc/specs/ et doc/ontology/ — ne pas modifier.\n"
@@ -66,6 +78,7 @@ class Config:
     exclude_dirs: Set[str]
     exclude_globs: List[str]
     test_paths: List[Path]
+    test_globs: List[str] = field(default_factory=list)
     commit_commands: List[str] = field(default_factory=list)
     # Dossier de l'outil lui-même : jamais analysé (ses tests et sa doc contiennent des exemples).
     tool_dir: Path = field(default_factory=lambda: Path(__file__).resolve().parent)
@@ -82,6 +95,18 @@ class Config:
     def archive_dir(self) -> Path:
         return self.doc / "changes" / "archive"
 
+    @property
+    def toolbox_copy_dir(self) -> Path:
+        return self.doc / TOOLBOX_COPY
+
+    @property
+    def has_test_paths(self) -> bool:
+        return bool(self.test_paths or self.test_globs)
+
+
+def _is_glob(pattern: str) -> bool:
+    return any(c in pattern for c in "*?[")
+
 
 def load_config(root: Path) -> Config:
     root = Path(root).resolve()
@@ -94,7 +119,8 @@ def load_config(root: Path) -> Config:
         doc=root / data.get("doc_dir", "doc"),
         exclude_dirs=DEFAULT_EXCLUDE_DIRS | set(data.get("exclude_dirs", [])),
         exclude_globs=[CONFIG_NAME] + list(data.get("exclude_globs", [])),
-        test_paths=[root / p for p in data.get("test_paths", [])],
+        test_paths=[root / p for p in data.get("test_paths", []) if not _is_glob(p)],
+        test_globs=[p for p in data.get("test_paths", []) if _is_glob(p)],
         commit_commands=list(data.get("commit_commands", [])),
     )
 
@@ -234,6 +260,8 @@ def check_vocabulary(cfg: Config) -> List[str]:
     for path, text in iter_text_files(cfg, [cfg.root]):
         if _is_under(path, cfg.archive_dir) or path.name == EXTRACT_NAME:
             continue
+        if _is_under(path, cfg.toolbox_copy_dir):
+            continue  # copie des fiches de la boîte à outils : leurs exemples citent des mots refusés
         if path.name == "proposal.md" and _is_under(path, cfg.doc / "changes"):
             continue  # une proposition explique un renommage : elle cite l'ancien mot
         in_ontology = _is_under(path, cfg.ontology_dir)
@@ -292,11 +320,23 @@ def parse_specs(cfg: Config) -> Specs:
     return Specs(requirements, criteria, errors)
 
 
+def _test_files(cfg: Config):
+    """Fichiers des chemins de test : chemins de test_paths, puis motifs (un `*` couvre aussi
+    les sous-dossiers). Sans test_paths, aucun : une annotation hors des tests ne prouve rien."""
+    seen: Set[Path] = set()
+    for path, text in iter_text_files(cfg, cfg.test_paths):
+        seen.add(path)
+        yield path, text
+    if cfg.test_globs:
+        for path, text in iter_text_files(cfg, [cfg.root]):
+            if path not in seen and any(fnmatch.fnmatch(_rel(cfg, path), g) for g in cfg.test_globs):
+                yield path, text
+
+
 def collect_annotations(cfg: Config) -> List[Tuple[str, str, str]]:
-    """(type, identifiant, emplacement) pour chaque @spec / @rule hors documentation."""
-    bases = cfg.test_paths or [cfg.root]
+    """(type, identifiant, emplacement) pour chaque @spec / @rule des fichiers de test."""
     found = []
-    for path, text in iter_text_files(cfg, bases):
+    for path, text in _test_files(cfg):
         if _is_under(path, cfg.doc):
             continue
         for number, line in enumerate(text.split("\n"), start=1):
@@ -324,6 +364,11 @@ def check_traceability(cfg: Config, strict: bool = False) -> Tuple[List[str], Li
             errors.append(f"{_rel(cfg, rule['file'])} : règle en double « {identifier} »")
         if identifier in specs.criteria or identifier in specs.requirements:
             errors.append(f"identifiant en double « {identifier} » (règle et spécification)")
+
+    if (specs.criteria or rules) and not cfg.has_test_paths:
+        errors.append(
+            f"{CONFIG_NAME} : « test_paths » absent ; sans lui aucune annotation n'est comptée comme test"
+        )
 
     for identifier, requirement in specs.requirements.items():
         if not requirement["criteria"]:
@@ -520,6 +565,59 @@ def sync_extracts(cfg: Config) -> List[str]:
     return messages
 
 
+# --------------------------------------------------------------------------- exceptions
+
+def check_exceptions(cfg: Config, today: Optional[datetime.date] = None) -> Tuple[List[str], Dict[str, int]]:
+    """(erreurs, nombre d'exceptions par règle). Format, sur la ligne de l'exception :
+    `exception: <règle> — <motif> — revoir: AAAA-MM-JJ` (revoir omis si permanente).
+    Cherche hors documentation et hors fichiers Markdown ; ne juge pas la pertinence du motif."""
+    today = today or datetime.date.today()
+    limit = today + datetime.timedelta(days=EXCEPTION_MAX_DAYS)
+    errors: List[str] = []
+    counts: Dict[str, int] = {}
+    for path, text in iter_text_files(cfg, [cfg.root]):
+        if _is_under(path, cfg.doc) or path.suffix.lower() == ".md":
+            continue
+        for number, line in enumerate(text.split("\n"), start=1):
+            m = EXCEPTION.search(line)
+            if not m:
+                continue
+            where = f"{_rel(cfg, path)}:{number}"
+            body = re.sub(r"\s*(\*/|-->)\s*$", "", m.group(1)).strip()
+            parts = [p.strip() for p in body.split("—")]
+            rule = parts[0]
+            if not rule:
+                errors.append(f"{where} : exception sans règle")
+                continue
+            counts[rule] = counts.get(rule, 0) + 1
+            if len(parts) < 2 or not parts[1]:
+                errors.append(f"{where} : exception « {rule} » sans motif (exception: <règle> — <motif> — revoir: AAAA-MM-JJ)")
+                continue
+            if len(parts) > 3:
+                errors.append(f"{where} : exception « {rule} » mal formée (trois parties au plus, séparées par « — »)")
+                continue
+            if len(parts) == 3:
+                review = EXCEPTION_REVIEW.match(parts[2])
+                try:
+                    date = datetime.date.fromisoformat(review.group(1)) if review else None
+                except ValueError:
+                    date = None
+                if date is None:
+                    errors.append(f"{where} : exception « {rule} » : « revoir: AAAA-MM-JJ » attendu, trouvé « {parts[2]} »")
+                elif date < today:
+                    errors.append(f"{where} : exception « {rule} » : date de réexamen dépassée ({date.isoformat()})")
+                elif date > limit:
+                    errors.append(f"{where} : exception « {rule} » : réexamen à plus de {EXCEPTION_MAX_DAYS} jours ({date.isoformat()})")
+    return errors, counts
+
+
+def _report_exceptions(cfg: Config) -> bool:
+    errors, counts = check_exceptions(cfg)
+    for rule in sorted(counts):
+        print(f"  {rule} : {counts[rule]}")
+    return _report("Exceptions", errors)
+
+
 # --------------------------------------------------------------------------- décisions
 
 ARCHIVE_REF = re.compile(r"archive/([^\s/)\]`|]+)")
@@ -627,6 +725,8 @@ def check_release(cfg: Config, change: Path) -> List[str]:
         verdicts = VERDICT.findall(review.read_text(encoding="utf-8"))
         if not verdicts or verdicts[-1].lower() != "accepté":
             errors.append(f"{_rel(cfg, review)} : dernier verdict du juge non « Accepté »")
+        else:
+            errors += check_judged_revision(cfg, review)
 
     test_plan = change / "test-plan.md"
     if test_plan.exists():
@@ -651,6 +751,35 @@ def check_release(cfg: Config, change: Path) -> List[str]:
             if line.strip().startswith(("-", "*")) and item:
                 errors.append(f"{_rel(cfg, path)} : hypothèse non validée « {item} »")
     return errors
+
+
+def _git(cfg: Config, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=cfg.root, capture_output=True, text=True)
+
+
+def check_judged_revision(cfg: Config, review: Path) -> List[str]:
+    """Le dernier passage du juge cite la révision jugée, et aucun fichier hors de la
+    documentation n'a changé depuis (commits ultérieurs, modifications non commitées,
+    nouveaux fichiers) : un verdict vaut pour le code jugé, pas pour un autre."""
+    text = review.read_text(encoding="utf-8")
+    starts = [m.start() for m in PASSAGE_HEADING.finditer(text)]
+    last = text[starts[-1]:] if starts else text
+    found = REVISION.findall(last)
+    where = _rel(cfg, review)
+    if not found:
+        return [f"{where} : le dernier passage ne cite pas la révision jugée (« Révision : <commit> »)"]
+    revision = found[-1]
+    if _git(cfg, "rev-parse", "--is-inside-work-tree").returncode != 0:
+        return [f"{where} : pas de dépôt git, impossible de vérifier la révision jugée"]
+    if _git(cfg, "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}").returncode != 0:
+        return [f"{where} : révision jugée inconnue « {revision} »"]
+    outside_doc = ["--", ".", f":(exclude){_rel(cfg, cfg.doc)}"]
+    changed = _git(cfg, "diff", "--name-only", revision, *outside_doc).stdout.split()
+    changed += _git(cfg, "ls-files", "--others", "--exclude-standard", *outside_doc).stdout.split()
+    return [
+        f"{path} : modifié depuis la révision jugée {revision[:12]} ; nouveau passage du juge requis"
+        for path in sorted(set(changed))
+    ]
 
 
 DECISION_DATE = re.compile(r"^\s*[-*]?\s*Validée le\s*:\s*\d{4}-\d{2}-\d{2}\s*$", re.MULTILINE)
@@ -713,6 +842,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     t.add_argument("--write", action="store_true", help="régénère les lignes « Test » et la couverture")
     sub.add_parser("extract", help="génère l'extrait de spécification des changements en cours")
     sub.add_parser("decisions", help="index des décisions : changements cités existants et uniques")
+    sub.add_parser("exceptions", help="exceptions aux contrôles : règle, motif, date de réexamen")
     sub.add_parser("commit", help="contrôles avant commit")
     r = sub.add_parser("release", help="contrôles avant archivage d'un changement")
     r.add_argument("change", help="dossier du changement (doc/changes/<nom>)")
@@ -739,6 +869,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"[Extraits] {'OK' if not errors else f'{len(errors)} erreur(s)'}")
         return 0 if not errors else 1
 
+    if args.command == "exceptions":
+        return 0 if _report_exceptions(cfg) else 1
+
     if args.command == "decisions":
         errors, warnings = check_decisions(cfg)
         return 0 if _report("Décisions", errors, warnings) else 1
@@ -747,6 +880,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         ok = _report("Vocabulaire", check_vocabulary(cfg))
         errors, warnings = check_traceability(cfg)
         ok = _report("Traçabilité", errors, warnings) and ok
+        ok = _report_exceptions(cfg) and ok
         errors, warnings = check_decisions(cfg)
         ok = _report("Décisions", errors, warnings) and ok
         written = [f"régénéré : {_rel(cfg, p)}" for p in write_test_lines(cfg)]

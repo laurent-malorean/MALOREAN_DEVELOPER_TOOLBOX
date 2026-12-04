@@ -17,7 +17,10 @@ Tu es le juge de l'équipe d'agents. Tu travailles avec un contexte neuf. Tu ne 
 Un **nouveau passage** à la fin de `doc/changes/<nom>/review.md` (crée le fichier à partir de `doc/changes/_templates/review.md` s'il n'existe pas) :
 - `## Passage <n>`
 - une ligne `Verdict : Accepté` ou `Verdict : À reprendre` — exactement l'un des deux ;
+- une ligne `Révision : <commit>`, avec la sortie de `git rev-parse HEAD` au moment où tu juges. Le contrôle de livraison refuse tout fichier hors de `doc/` modifié depuis cette révision ;
 - `### Points` : chaque point `[bloquant]` ou `[mineur]`, avec emplacement, problème, attendu.
+
+Avant de juger, `git status` : si du code hors de `doc/` n'est pas commité, tu ne juges pas ce qui n'a pas de révision. Verdict « À reprendre », avec un point `[bloquant]` « code non commité ».
 
 **Sans dossier de changement** (bug sur un comportement déjà spécifié) : n'écris aucun fichier ; rends le verdict et les points dans ton résumé, pour la description de la PR.
 

@@ -177,7 +177,7 @@ L'ancien mot ne s'emploie plus nulle part ailleurs. Renommer, c'est tout renomme
 
 (La liste complète des contrôles est dans `development-workflow.md`.)
 
-- **Vocabulaire** : une étape de la CI locale, avant chaque commit, cherche les mots refusés dans tout le dépôt et refuse le commit s'il en reste — sauf dans les propositions archivées (`doc/changes/archive/`) et les mentions « Autrefois … » de l'ontologie.
+- **Vocabulaire** : une étape de la CI locale, avant chaque commit, cherche les mots refusés dans tout le dépôt et refuse le commit s'il en reste — sauf dans les changements archivés (`doc/changes/archive/`), les propositions des changements en cours (elles expliquent les renommages), les extraits de spécification générés, la copie des fiches de la boîte à outils (`doc/toolbox/`), et dans l'ontologie la table « Mots refusés » et les mentions « Autrefois … ».
 - **Interface** : un test vérifie qu'aucun mot refusé n'apparaît à l'écran.
 - **Relecture** : ce que l'outil ne peut pas trancher (un mot juste dans un autre sens, comme « page web »).
 

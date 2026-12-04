@@ -16,6 +16,7 @@ voir_aussi:
   - ../archi/performance.md
   - project-bootstrap.md
   - ../ai-agent/agent-team.md
+  - ../../tools/commands/change.md
 ---
 
 # Flux de développement
@@ -71,7 +72,7 @@ Cycle de vie :
 
 ## L'ordre de travail
 
-Toute évolution suit cet ordre, sans sauter d'étape. Quand le travail est mené par des agents, qui mène chaque étape et quel fichier il produit est décrit dans `../ai-agent/agent-team.md`.
+Toute évolution suit cet ordre, sans sauter d'étape. Quand le travail est mené par des agents, qui mène chaque étape et quel fichier il produit est décrit dans `../ai-agent/agent-team.md` ; l'enchaînement exact, que suit la session principale, est dans la commande `/change` (`../../tools/commands/change.md`).
 
 ### 1. Confronter la demande
 
@@ -196,7 +197,7 @@ Code exclu de la mesure : uniquement le code généré et la configuration, list
 | Aucun « À clarifier » dans les exigences touchées ni le dossier, aucune hypothèse non validée dans leurs fiches | Avant archivage | Oui | Méthode par la spécification |
 | Toutes les tâches cochées, bilan rempli | Avant archivage | Oui | Méthode par la spécification |
 | Lignes « Test » et extrait de spécification de chaque PR à jour | Chaque commit | Oui | Méthode par la spécification |
-| Dernier verdict du juge « Accepté » | Avant archivage | Oui | `../ai-agent/agent-team.md` |
+| Dernier verdict du juge « Accepté », avec sa révision ; aucun fichier hors de `doc/` modifié depuis | Avant archivage | Oui | `../ai-agent/agent-team.md` |
 | Chaque critère touché figure au bilan ; vérifications manuelles du plan de test cochées | Avant archivage | Oui | `../ai-agent/agent-team.md` |
 | Test de mutation des fichiers modifiés : survivants listés | Fin de fonction | Non, survivants à corriger à la tâche suivante | Ce fichier |
 | Test de mutation : seuil et sans recul, aucun survivant non traité | Livraison | Oui | Ce fichier |
@@ -205,7 +206,8 @@ Code exclu de la mesure : uniquement le code généré et la configuration, list
 | Essai sur l'application réelle (parcours critiques) | Livraison, et après chaque refonte d'interface | Oui | `../../design/ux-ui/ui-architecture.md` |
 | Sens des dépendances respecté, aucun cycle | Chaque commit | Oui | `../archi/architecture.md` |
 | Aucun secret dans le dépôt ni les artefacts | Chaque commit | Oui | `../security/code-security.md` |
-| Chaque exception à un contrôle porte un motif ; aucune date de réexamen dépassée | Chaque commit | Oui | `check-exceptions.md` |
+| Chaque exception à un contrôle porte sa règle et son motif ; date de réexamen ni dépassée, ni à plus de 90 jours | Chaque commit | Oui | `check-exceptions.md` |
+| Aucune directive d'exception native (`# noqa`, `@ts-ignore`…) sans motif ; nombre d'exceptions par famille sans hausse | Chaque commit | Oui | `check-exceptions.md` |
 | CI verte sur la version fusionnée | Avant intégration | Oui | Ce fichier |
 | Revue de dérive | Tous les 20 changements ou chaque mois | Non, décisions écrites | `drift-review.md` |
 | Cohérence métier (rapport par l'IA) | Avant archivage | Non, décision humaine | Ce fichier |
@@ -251,13 +253,14 @@ Les contrôles lancés dépendent de ce qu'on a touché. Un échec qui se voit e
 
 ### Qui implémente quoi
 
-- **Fourni par la boîte à outils**, identique pour tous les projets : [`tools/toolbox-checks/`](../../tools/toolbox-checks/README.md) — vocabulaire, traçabilité, index des décisions, génération des lignes « Test », contrôles avant archivage, hook git. Le projet le copie et l'active ; il ne le réécrit pas.
-- **Implémenté par chaque projet**, car dépendant de sa stack : la commande de tests, la mesure de couverture (lignes, branches) avec les seuils ci-dessus et la règle sans recul, le test de mutation, le contrôle du sens des dépendances, le détecteur de secrets, le contrôle des exceptions. Branchés dans `commit_commands` de `toolbox-checks.json` et dans la CI.
+- **Fourni par la boîte à outils**, identique pour tous les projets : [`tools/toolbox-checks/`](../../tools/toolbox-checks/README.md) — vocabulaire, traçabilité, format des exceptions (règle, motif, date de réexamen), index des décisions, génération des lignes « Test », contrôles avant archivage (dont la révision jugée), hook git. Installé par `tools/install/` ; le projet l'active, il ne le réécrit pas.
+- **Implémenté par chaque projet**, car dépendant de sa stack : la commande de tests, la mesure de couverture (lignes, branches) avec les seuils ci-dessus et la règle sans recul, le test de mutation, le contrôle du sens des dépendances, le détecteur de secrets, la détection des directives d'exception natives de ses outils sans motif et le plafond des exceptions par famille. Branchés dans `commit_commands` de `toolbox-checks.json` et dans la CI.
 
 | Contrôle | Commande |
 |---|---|
 | Chaque commit | `toolbox_checks.py commit` (via le hook git) |
 | Index des décisions seul | `toolbox_checks.py decisions` |
+| Exceptions seules | `toolbox_checks.py exceptions` |
 | Mise à jour des lignes « Test » | `toolbox_checks.py traceability --write` |
 | Mise à jour des extraits de spécification | `toolbox_checks.py extract` |
 | Avant archivage | `toolbox_checks.py release doc/changes/<nom> --archive` |

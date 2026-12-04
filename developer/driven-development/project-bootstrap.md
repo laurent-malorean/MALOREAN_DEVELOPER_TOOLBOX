@@ -7,6 +7,7 @@ voir_aussi:
   - development-workflow.md
   - ../ai-agent/agent-team.md
   - ../ai-agent/agent-context.md
+  - ../../tools/install/README.md
 ---
 
 # Démarrer ou reprendre un projet
@@ -30,7 +31,7 @@ L'ontologie s'extrait du code existant, puis se confronte à l'intention : méth
    - service exposé ou permanent → + `../operations/observability.md` ;
    - données sensibles ou effets irréversibles → + revue humaine renforcée de la sécurité.
    Un petit projet garde toutes les règles de sécurité et d'intégrité.
-3. **Installer la boîte à outils** : agents, modèles, contrôles communs et hook (`../../tools/agents/README.md`). Noter la révision installée. Écrire le manifeste du projet (`../ai-agent/agent-context.md`).
+3. **Installer la boîte à outils** avec `tools/install/toolbox_install.py install <projet>` (`../../tools/install/README.md`) : agents, commande `/change`, modèles, contrôles communs, fiches dans `doc/toolbox/` ; la révision installée est notée dans `doc/toolbox/VERSION.json`. Activer le hook. Remplir le manifeste du projet, `CLAUDE.md`, créé à partir de son modèle (`../ai-agent/agent-context.md`), et `toolbox-checks.json` (`test_paths` obligatoire).
 4. **Isoler le travail** : branche et worktree par changement (voir le flux de développement).
 5. **Architecture** : `doc/architecture.md` et contrôle automatique du sens des dépendances, éprouvé sur une violation volontaire (`../archi/architecture.md`). Volumes visés et budgets de performance (`../archi/performance.md`).
 6. **Sécurité** : `doc/security.md`, détecteur de secrets, contrôles de droits (`../security/code-security.md`, `../security/dependencies.md`).

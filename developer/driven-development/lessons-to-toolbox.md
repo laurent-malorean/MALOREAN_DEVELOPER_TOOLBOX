@@ -37,7 +37,8 @@ Chaque information a un seul endroit. Dans l'ordre :
 - Citer l'incident en une ou deux phrases, sans nom de client, sans données, sans secret, sans lien privé : la boîte à outils est publique.
 - Écrire la règle pour qu'un projet l'applique sans autre contexte : règle explicite, seuil chiffré, exemple.
 - Ne jamais copier les données, les choix de produit ou les seuils particuliers d'un projet.
-- Les projets existants ne sont pas modifiés en silence : chaque projet note la révision de la boîte à outils qu'il applique et décide quand il l'adopte.
+- Ajouter une entrée au `CHANGELOG.md` de la boîte à outils, avec les actions à faire dans les projets, puis étiqueter la version (`vX.Y.Z`).
+- Les projets existants ne sont pas modifiés en silence : chaque projet note la révision qu'il applique (`doc/toolbox/VERSION.json`) et décide quand il l'adopte, avec `tools/install/` (voir son README).
 
 ## Erreurs à éviter
 

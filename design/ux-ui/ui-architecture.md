@@ -50,7 +50,7 @@ Pour chaque patron : rôle des zones, ordre des actions, mode d'ouverture (page,
 ### 5. Accessibilité et traduction dès le premier écran
 
 - Cible : **WCAG 2.2 niveau AA** pour le web ; l'équivalent de la plateforme sinon.
-- Nom accessible pour chaque contrôle, focus visible, ordre de tabulation logique, cibles d'au moins **24 × 24 px**, contraste d'au moins **4,5:1** pour le texte courant. L'information n'est jamais portée par la couleur seule.
+- Nom accessible pour chaque contrôle, focus visible, ordre de tabulation logique, cibles d'au moins **24 × 24 px** (**44 × 44 px** sur écran tactile), contraste d'au moins **4,5:1** pour le texte courant. L'information n'est jamais portée par la couleur seule.
 - Tous les textes dans un catalogue de traduction ; dates et nombres par des formateurs communs ; pas de phrase construite par concaténation.
 - **Noms accessibles uniques** sur un même écran : deux boutons « Fermer » se distinguent (« Fermer la recherche »). Ils servent aussi aux tests pour trouver les éléments.
 - Chaque contrôle est atteignable à la touche Tab, sur chaque moteur de rendu supporté (certains sautent des contrôles par défaut).

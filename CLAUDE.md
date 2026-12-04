@@ -14,11 +14,16 @@ Ce repo définit les bonnes pratiques ; les projets de développement les appliq
 
 ## Utiliser ce repo dans un projet
 
+- Un projet n'a pas accès à ce repo : il en reçoit une **copie**, installée et mise à jour par `tools/install/toolbox_install.py` (voir `tools/install/README.md`). Agents dans `.claude/agents/`, commande `/change` dans `.claude/commands/`, modèles dans `doc/changes/_templates/`, contrôles dans `tools/toolbox-checks/`, fiches dans `doc/toolbox/`, révision et empreintes dans `doc/toolbox/VERSION.json`. Le projet ne modifie jamais une copie.
 - Démarrage ou reprise d'un projet : suivre `developer/driven-development/project-bootstrap.md`.
-- Le `CLAUDE.md` du projet est son manifeste (`developer/ai-agent/agent-context.md`) : il renvoie vers les fiches à appliquer (au minimum `developer/driven-development/development-workflow.md` et `developer/ai-agent/agent-practices.md`) et décrit comment il implémente la partie propre à sa stack.
-- Le projet copie `tools/toolbox-checks/` et active son hook (voir son README).
-- Il copie `tools/agents/` dans `.claude/agents/` et `tools/templates/change/` dans `doc/changes/_templates/`, et son `CLAUDE.md` donne aux agents les commandes de tests, de couverture et de mutation, les seuils et l'emplacement des lois UI et des constantes (voir `tools/agents/README.md`).
-- Exception assumée à « une information, un seul endroit » : les définitions d'agents sont autonomes (les projets n'ont pas accès à ce repo) et reprennent les règles dont l'agent a besoin.
+- Le `CLAUDE.md` du projet est son manifeste (`developer/ai-agent/agent-context.md`), créé depuis `tools/templates/project/CLAUDE.md` : il renvoie vers les fiches copiées dans `doc/toolbox/` et décrit comment le projet implémente la partie propre à sa stack (commandes de tests, de couverture et de mutation, seuils, emplacement des constantes de design).
+- Exception assumée à « une information, un seul endroit » : les définitions d'agents et la commande `/change` sont autonomes. Un agent lancé avec un contexte neuf ne lit pas les fiches : sa définition reprend les règles dont il a besoin. La commande `/change` est le seul endroit qui décrit l'ordre du pipeline.
+
+## Versions
+
+- Toute modification d'un fichier copié dans les projets ajoute une entrée à `CHANGELOG.md`, avec les **actions à faire dans les projets**, puis une étiquette `vX.Y.Z` sur le commit.
+- Version majeure : un projet doit agir pour que ses contrôles passent encore (format, configuration obligatoire). Version mineure : règle, fiche ou contrôle ajouté. Correctif : précision sans effet sur les projets.
+- Tests à faire passer avant chaque commit : `python3 -m unittest discover tools/toolbox-checks/tests` et `python3 -m unittest discover tools/install/tests` (la CI les relance).
 
 ## Contenu
 
@@ -41,9 +46,12 @@ developer/
 design/
   ux-ui/          Lois UI et architecture de l'interface
 tools/
-  agents/         Définitions des agents de l'équipe (QA, architecte, designer, développeur, juge), à copier dans .claude/agents/
-  templates/      Modèles des fichiers d'une PR (change/), à copier dans doc/changes/_templates/
+  agents/         Définitions des agents de l'équipe (QA, architecte, designer, développeur, juge) → .claude/agents/
+  commands/       Commande /change, qui mène l'équipe d'agents dans un projet → .claude/commands/
+  templates/      Modèles : fichiers d'une PR (change/ → doc/changes/_templates/), manifeste et configuration du projet (project/)
   toolbox-checks/ Contrôles communs indépendants de la stack (Python 3.9+, sans dépendance), avec leurs tests
+  install/        Installation, mise à jour et vérification de la copie dans un projet, avec ses tests
+CHANGELOG.md      Journal des versions et actions à faire dans les projets
 constants/        Constantes (palettes, tokens…) — à créer au besoin
 ```
 

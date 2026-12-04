@@ -19,10 +19,10 @@ Un agent ne sait que ce qu'on lui donne. Trop peu, il invente ; trop, il se perd
 
 ### 1. Un manifeste court, un seul
 
-Le `CLAUDE.md` du projet (ou `AGENTS.md`) est **le seul point d'entrée**. Il fait au plus **150 lignes** et contient :
+Le `CLAUDE.md` du projet (ou `AGENTS.md`) est **le seul point d'entrée**. Il fait au plus **150 lignes**. Il est créé à l'installation à partir du modèle `tools/templates/project/CLAUDE.md`, puis rempli et tenu par le projet. Il contient :
 
 - mission du logiciel et profil (outil local, application interactive, service exposé, données sensibles) ;
-- révision de la boîte à outils appliquée ;
+- révision de la boîte à outils appliquée (`doc/toolbox/VERSION.json`) et renvois vers les fiches copiées dans `doc/toolbox/` ;
 - liens vers l'ontologie, les spécifications, `doc/architecture.md`, `doc/security.md`, `doc/observability.md` s'ils existent ;
 - règles critiques et décisions réservées à l'humain ;
 - commandes : contrôles rapides, suite complète, couverture, mutation, avec les seuils ;

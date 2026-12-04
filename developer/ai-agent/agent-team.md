@@ -11,6 +11,7 @@ voir_aussi:
   - ../driven-development/spec-driven-development.md
   - ../../design/ux-ui/law-of-ui.md
   - ../../tools/agents/README.md
+  - ../../tools/commands/change.md
 sources:
   - https://www.anthropic.com/engineering/multi-agent-research-system
   - https://arxiv.org/html/2308.00352v7
@@ -31,64 +32,15 @@ Pourquoi séquentiel, pas une équipe qui discute :
 - Un système multi-agents consomme environ **15 fois** plus de jetons qu'une conversation, et convient mal aux tâches où tous doivent partager le même contexte — c'est le cas du code (Anthropic).
 - Un seul agent écrit le code. Les autres préparent ou contrôlent, chacun avec un regard neuf.
 
-Cette fiche dit **qui fait quoi et dans quel ordre**. Le format des fichiers est dans `spec-driven-development.md` ; l'ordre de travail général, le TDD, les seuils et les contrôles sont dans `development-workflow.md`.
+Cette fiche dit **qui fait quoi et pourquoi**. L'ordre exact des étapes, la taille du changement, le brief de chaque agent et les conditions « prêt à coder » et « terminé » sont écrits **une seule fois**, dans la commande [`/change`](../../tools/commands/change.md), copiée dans chaque projet : c'est elle que suit la session principale. Le format des fichiers est dans `../driven-development/spec-driven-development.md` ; le TDD, les seuils et les contrôles dans `../driven-development/development-workflow.md`.
 
-## Le pipeline
+## Le pipeline en bref
 
-### Préparation
+- **Préparation** : la session principale isole le changement (branche et worktree), confronte la demande, écrit la proposition et met à jour l'ontologie et la spécification ; puis **QA** (critères manquants, plan de test), **architecte** (plan technique), **designer** si l'interface est touchée, **passe légère de l'architecte** ; puis **validation humaine**. Aucun code avant.
+- **Développement** : le **développeur**, seul à écrire le code, en TDD, critère par critère ; il commite son travail avant de rendre la main.
+- **Contrôle** : le **juge** rend « Accepté » ou « À reprendre » et note la révision jugée ; au plus deux allers-retours avec le développeur ; puis **QA en passe finale**, **relecture humaine**, archivage et intégration.
 
-1. **Confrontation** (session principale) : créer la branche et le worktree du changement (voir le flux de développement), confronter la demande à l'ontologie et à la spécification, ouvrir le dossier de la PR, écrire `proposal.md` avec ses « Exigences touchées », mettre à jour l'ontologie et la spécification. Joue le rôle de chef de produit ; pas d'agent dédié.
-2. **QA** → complète la spécification (cas limites, erreurs), ajoute si besoin des exigences à la rubrique « Exigences touchées », écrit `test-plan.md`. Il passe avant l'architecte pour que le plan technique s'appuie sur des critères complets.
-3. **Architecte** → `technical-plan.md`.
-4. **Designer** → `ui-plan.md`. Seulement si le changement touche l'interface.
-5. **Architecte, passe légère** → section « Contrôle de cohérence avec le plan d'interface » de `technical-plan.md`. Seulement s'il y a eu un designer.
-6. **Validation humaine de la préparation.** Aucun code avant.
-
-### Développement
-
-7. **Développeur** → crée `tasks.md` (une tâche par critère de l'extrait), puis le code et ses tests, en TDD, critère par critère ; remplit le bilan.
-
-### Contrôle
-
-8. **Juge** → ajoute un passage à `review.md`, avec un verdict « Accepté » ou « À reprendre ».
-9. Si « À reprendre » : retour au **développeur**, puis au **juge**. **Au plus deux allers-retours** ; au-delà, décision humaine.
-10. **QA, passe finale** → coche les vérifications manuelles de `test-plan.md`. Rien de ce que le TDD couvre déjà.
-11. **Relecture humaine**, puis archivage et intégration (voir le flux de développement).
-
-**L'extrait est régénéré avant chaque agent** : la session principale lance `python3 tools/toolbox-checks/toolbox_checks.py extract` avant de passer la main, et les contrôles le régénèrent aussi à chaque commit. Chaque agent y trouve les exigences de la PR, à jour, sans relire toute la spécification.
-
-**Un verdict « Accepté » vaut pour le code jugé.** Tout commit de code après l'acceptation demande un nouveau passage du juge avant l'archivage.
-
-**L'avis du juge ne remplace jamais un contrôle automatique** : un contrôle en échec reste un échec, quel que soit le verdict.
-
-## Prêt et terminé
-
-**Prêt à coder** quand :
-- la proposition liste ses exigences touchées ;
-- aucun critère à coder n'est « À clarifier » ;
-- le plan de test et les plans sont écrits ;
-- l'humain a validé la préparation ;
-- le worktree du changement existe.
-
-**Terminé** quand :
-- chaque critère touché est prouvé par un test qui s'exécute et vérifie vraiment (voir `../testing/test-quality.md`) ;
-- le dernier verdict du juge est « Accepté », sur la révision finale ;
-- la CI est verte sur la version fusionnée ;
-- chaque exception ajoutée est motivée ;
-- ontologie, spécification et documentation sont à jour ;
-- l'humain qui intègre peut expliquer ce que fait le code et pourquoi : un code que personne ne sait expliquer n'est pas intégré.
-
-Le détail des contrôles avant archivage reste dans le flux de développement.
-
-## Le brief d'un agent
-
-La session principale lance chaque agent avec un brief court, jamais avec l'historique de la conversation :
-- le rôle et la phase (préparation, passe légère, passe finale) ;
-- le chemin du dossier de la PR et du worktree ;
-- ce qui a changé depuis le passage précédent, s'il y en a un ;
-- les décisions déjà prises par l'humain qui ne figurent pas encore dans les fichiers.
-
-Tout le reste (exigences, règles, contrats, patrons existants) est dans les fichiers : l'agent le lit, on ne le résume pas.
+Le QA passe avant l'architecte pour que le plan technique s'appuie sur des critères complets. Un verdict « Accepté » vaut pour la révision jugée : tout commit de code ensuite demande un nouveau passage du juge, et le contrôle de livraison le refuse sinon. L'avis du juge ne remplace jamais un contrôle automatique.
 
 ## Les rôles
 
@@ -104,11 +56,7 @@ Le détail de chaque rôle — ce qu'il lit, écrit, vérifie, et ce qui lui est
 
 ## Proportionner
 
-- **Nouvelle fonctionnalité avec interface** : pipeline complet.
-- **Nouvelle fonctionnalité sans interface** : sans designer ni passe légère de l'architecte.
-- **Bug qui révèle une exigence manquante** (dossier léger) : confrontation, QA (préparation), développeur, juge.
-- **Bug sur un comportement déjà spécifié** (pas de dossier) : développeur, puis juge sur les modifications ; le juge rend son verdict dans la description de la PR, faute de dossier.
-- **Remaniement, faute de frappe** : développeur seul ; contrôles habituels.
+La taille du changement décide des agents mobilisés : pipeline complet pour une fonctionnalité avec interface, sans designer sans interface, dossier léger pour un bug qui révèle une exigence manquante, développeur puis juge pour un bug déjà spécifié, développeur seul pour un remaniement. Le détail, étape par étape, est dans la commande `/change`.
 
 ## Les règles de conduite
 
@@ -124,9 +72,9 @@ Le détail de chaque rôle — ce qu'il lit, écrit, vérifie, et ce qui lui est
 
 ## Les définitions d'agents
 
-Les définitions prêtes à copier sont dans [`tools/agents/`](../../tools/agents/README.md) : une par rôle, indépendantes de la stack. Le projet les copie dans `.claude/agents/`, avec les modèles de fichiers (`tools/templates/change/` → `doc/changes/_templates/`) et les contrôles communs. Son `CLAUDE.md` donne aux agents les commandes de tests, de couverture et de mutation, les seuils et l'emplacement des lois UI et des constantes.
+Les définitions sont dans [`tools/agents/`](../../tools/agents/README.md) : une par rôle, indépendantes de la stack. Le script d'installation (`tools/install/`) les copie dans `.claude/agents/` du projet, avec la commande `/change`, les modèles, les contrôles communs et les fiches (`doc/toolbox/`). Le `CLAUDE.md` du projet donne aux agents les commandes de tests, de couverture et de mutation, les seuils et l'emplacement des lois UI et des constantes.
 
-Ces définitions sont autonomes, car les projets n'ont pas accès à la boîte à outils : c'est la seule exception assumée à la règle « une information, un seul endroit ».
+Les définitions d'agents et la commande `/change` sont autonomes : un agent lancé avec un contexte neuf ne lit pas les fiches. C'est l'exception assumée à la règle « une information, un seul endroit ».
 
 ## Éprouver le juge
 

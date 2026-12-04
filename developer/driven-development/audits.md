@@ -19,7 +19,7 @@ La revue de dérive prend des échantillons et regarde la tendance. Un audit, lu
 
 ## Quand
 
-- Chaque audit au moins **une fois par trimestre**, à tour de rôle : un audit par revue de dérive suffit en général.
+- **Un audit à chaque revue de dérive**, à tour de rôle. La revue ayant lieu au moins chaque mois, chacun des quatre audits revient au plus tard tous les **4 mois**.
 - En plus, après un bug dont la cause relève d'un audit (une erreur ignorée → audit des erreurs ignorées).
 - Un audit se fait **dans son propre changement**, sur sa propre branche, séparé de toute évolution fonctionnelle.
 

@@ -264,7 +264,7 @@ Site de référence listant 13 lois fondamentales du design d'interface. Analyse
 **Application** : App de messagerie mobile — placer le bouton envoi dans le coin inférieur droit et le rendre plus grand que les autres éléments. Suit la loi de Fitts en rendant l'action la plus courante rapide et facile, surtout pour les droitiers tenant le téléphone d'une main.
 
 **Bonnes pratiques** :
-- Zone cliquable ≥ 44×44px sur mobile, ≥ 32×32px sur desktop
+- Zone cliquable ≥ 44 × 44 px sur écran tactile, et jamais moins de 24 × 24 px ailleurs (WCAG 2.2 niveau AA ; seuil de référence dans `ui-architecture.md`)
 - Espacement entre cibles tactiles ≥ 8px (éviter les erreurs de tap)
 - Les bords et coins de l'écran sont des "cibles infinies" (la souris ne peut pas les dépasser)
 - Les actions destructrices peuvent être plus petites ET éloignées (protection par la difficulté)
@@ -367,12 +367,12 @@ Site de référence listant 13 lois fondamentales du design d'interface. Analyse
 
 ### À appliquer systématiquement
 
-| Règle | Application CMMS |
+| Règle | Application |
 |-------|-----------------|
 | Proximité + White space | Grouper visuellement les champs liés dans les formulaires |
 | Hiérarchie typo | Scan en 3 secondes : titre → sous-titre → corps |
 | Contraste + Couleur | Un seul CTA primary par écran, statuts par couleur + icône |
-| Fitts | Boutons ≥ 44px, actions fréquentes proches du contenu |
+| Fitts | Cibles ≥ 24 × 24 px partout, ≥ 44 × 44 px sur écran tactile ; actions fréquentes proches du contenu |
 | Hick | Maximum 7 options visibles, progressive disclosure |
 | Jakob | Respecter les conventions du marché (sidebar, tableaux, formulaires) |
 | Consistance | Un composant = un comportement, partout |

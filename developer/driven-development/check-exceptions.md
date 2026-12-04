@@ -44,7 +44,9 @@ Dans le projet, à chaque commit et en CI :
 
 Le contrôle distingue une vraie directive d'une simple mention dans un commentaire ou une documentation. Il est éprouvé : une exception sans motif échoue, une exception motivée passe, une mention ne déclenche rien.
 
-Ce contrôle dépend des outils de la stack : il est écrit par le projet, selon ce format.
+Qui l'implémente :
+- **Fourni par la boîte à outils** (`toolbox_checks.py exceptions`, lancé à chaque commit) : chaque ligne `exception:` placée juste après un marqueur de commentaire (`#`, `//`, `/*`, `*`, `--`, `;`, `<!--`) a une règle et un motif ; sa date de réexamen, si elle en a une, n'est pas dépassée et ne tombe pas à plus de 90 jours. Le nombre d'exceptions par règle est affiché. Les fichiers Markdown et `doc/` ne sont pas analysés : on y parle des exceptions, on n'y en déclare pas.
+- **Écrit par le projet**, car propre aux outils de sa stack : chaque directive native (`# noqa`, `@ts-ignore`, `@Disabled`, exclusion de couverture…) porte une ligne `exception:` ; le nombre par famille ne dépasse pas celui du point de départ de la branche ; une ligne d'une liste d'exceptions qui n'excepte plus rien bloque.
 
 ### 3. Un plafond ne fait que descendre
 
