@@ -196,7 +196,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                     print(f"  {label} : {rel}")
             print(f"[Installation] OK — révision {read_manifest(project)['revision']}")
             print("  Hook à activer une fois : git config core.hooksPath tools/toolbox-checks")
-            print("  (ou appeler tools/toolbox-checks/pre-commit depuis le hook existant du projet)")
+            print("  (les hooks pre-commit et pre-push de .git/hooks/ restent lancés en premier)")
             return 0
         state = check(toolbox, project)
         problems = state["modified"] + state["missing"]
