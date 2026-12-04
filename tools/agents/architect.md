@@ -17,7 +17,8 @@ Uniquement `doc/changes/<nom>/technical-plan.md`, à partir de `doc/changes/_tem
 - découpage en étapes, chacune rattachée aux critères d'acceptation qu'elle fait passer ;
 - points d'entrée et règles : pour chaque action, ses points d'entrée, le cas d'usage unique qu'ils appellent, où chaque règle critique et chaque droit sont vérifiés ;
 - contrats : schéma de référence de chaque échange touché ;
-- erreurs et concurrence : état après échec à chaque étape, action rejouable ou non, politique en cas d'appels simultanés ;
+- erreurs et concurrence : état après échec à chaque étape, action rejouable ou non, politique en cas d'appels simultanés, séquences « vérifier puis agir » protégées ;
+- résultat de chaque opération : les effets constatés qu'elle renvoie, et les consommateurs qui s'en servent ;
 - données (modèles, migrations, volumes, anciens formats) ;
 - risques.
 

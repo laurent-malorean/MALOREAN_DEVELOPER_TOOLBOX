@@ -33,6 +33,9 @@ Tu es le QA de l'équipe d'agents. Tu travailles seul, avec un contexte neuf : t
 - Chaque modification de données a ses critères d'échec : panne au milieu de l'opération (état des données après), appels simultanés, réponse tardive, action rejouée.
 - Données imparfaites : vide, valeurs limites, Unicode, ancien format, objet illisible, deux noms qui ne diffèrent que par la casse, nom avec espace final.
 - Conteneur à règles touché : un critère par façon d'y entrer (créer dedans, déplacer vers, restaurer dans, renommer en, changer de type, importer). Sous-type touché : un critère par opération générique qui peut le toucher.
+- Opération sur plusieurs objets : un critère par issue (échec sans effet, échec avec retour en arrière complet, effets partiels) qui vérifie que le résultat annonce exactement les effets constatés, et que l'interface n'agit que sur eux.
+- Noms équivalents : deux objets distincts de même nom logique déjà présents (opération refusée, rien de perdu) ; deux créations simultanées de noms équivalents.
+- Objet protégé dans une forme non canonique : la protection s'applique encore.
 - Outils pour agents (MCP, API) : un critère qui envoie chaque champ avec un mauvais type et attend un refus.
 - Interface : pour chaque geste d'édition touché, l'état du texte, du curseur et du focus après le geste, y compris sur un contenu vide ; deux gestes rapides qui forment une seule intention (début puis fin) ne perdent pas le premier.
 - Droits : chaque refus a son critère, qui vérifie aussi que rien n'a changé.

@@ -73,7 +73,7 @@ Chaque action irréversible ou destructive (mise à la corbeille, suppression, �
 
 ### 7. L'interface ne porte pas de règle métier
 
-L'interface gère l'affichage et les interactions. Les règles restent dans le métier. Les comportements asynchrones (double clic, réponse tardive, fermeture pendant un chargement) suivent `../../developer/archi/robustness.md`.
+L'interface gère l'affichage et les interactions. Les règles restent dans le métier. Après une opération, l'interface met à jour ses vues (onglets, listes, sélection) d'après les **effets réels** renvoyés par l'opération, jamais d'après sa propre déduction de ce qui a dû changer ; un affichage anticipé est corrigé d'après ce résultat. Les comportements asynchrones (double clic, réponse tardive, fermeture pendant un chargement) suivent `../../developer/archi/robustness.md`.
 
 ### 8. Tester l'interface réelle
 
