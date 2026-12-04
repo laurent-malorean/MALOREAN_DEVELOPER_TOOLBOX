@@ -76,7 +76,7 @@ Pour chaque concept de l'ontologie qui se crée et se supprime, préciser :
 
 ## Où ça s'écrit
 
-- Les politiques (concurrence, lecture, cycle de vie) : dans l'ontologie, comme règles du concept.
+- Les politiques (modifications simultanées, lecture, valeurs par défaut, cycle de vie, identité) : dans l'ontologie, sections « Relations », « Identité » et « Comportements par concept » (voir `../driven-development/ontology-driven-development.md`).
 - Les comportements d'erreur visibles : dans la spécification, en critères d'acceptation « Si …, alors … ».
 - Le QA ajoute ces critères en préparation ; le juge vérifie qu'ils sont testés.
 

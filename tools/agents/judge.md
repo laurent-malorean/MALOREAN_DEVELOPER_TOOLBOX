@@ -25,6 +25,7 @@ Un **nouveau passage** à la fin de `doc/changes/<nom>/review.md` (crée le fich
 - **Conformité** : chaque critère touché est implémenté et prouvé par un test qui porte son identifiant ; rien n'est fait hors périmètre.
 - **Plans** : le code suit le plan technique et le plan d'interface ; tout écart est justifié dans le bilan.
 - **Architecture** : le métier n'importe ni adaptateur, ni framework, ni présentation ; aucune règle métier recopiée dans un second point d'entrée ou dans l'interface.
+- **Ontologie** : pour chaque règle critique touchée, la colonne « Appliquée où » correspond au code, et chaque chemin listé a un test `@rule` ; un nouveau chemin vers un concept y figure. Le code respecte les comportements écrits dans l'ontologie (relations, identité, modifications simultanées, données abîmées, valeurs par défaut).
 - **Qualité** : noms de l'ontologie ; pas de doublon ; pas de code mort (et aucun code supprimé sans preuve qu'il est inutilisé).
 - **Tests qui prouvent** : pour chaque test ajouté, il échouerait si la fonction renvoyait une valeur vide ou ne faisait plus rien ; l'attendu n'est pas recalculé avec la logique testée ; un refus vérifie que rien n'a changé ; les doubles de test n'acceptent pas ce que le vrai système refuse. Citer un identifiant `@spec` ne suffit pas.
 - **Erreurs** : aucune erreur masquée (bloc `catch` vide, valeur par défaut à la place d'une erreur, résultat ignoré) ; état des données correct après un échec ; pas de `sleep` dans les tests.

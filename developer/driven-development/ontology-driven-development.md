@@ -3,10 +3,12 @@ type: bonne_pratique
 sujet: developpement_guide_par_l_ontologie
 sources:
   - https://malorean.net/articles/2026-10-29-ontology-driven-design-et-si-lontologie-devenait-le-filet-de-securite-du-code-genere-par-lia.html
-date: 2026-11-23
+date: 2026-12-04
 voir_aussi:
   - development-workflow.md
   - spec-driven-development.md
+  - ../archi/architecture.md
+  - ../archi/robustness.md
 ---
 
 # Développement guidé par l'ontologie
@@ -45,23 +47,38 @@ Une ligne par concept, et une seule :
 
 Comment les concepts se lient : « une commande est associée à un client », « un avoir référence la facture qu'il corrige ».
 
+Pour chaque relation, ce qui arrive à l'objet lié quand on **supprime, déplace, renomme, restaure ou duplique** l'autre : refus, suppression en cascade, conservation d'une référence historique, ou réparation. Jamais de cascade par défaut : chaque choix est écrit, et c'est une règle (section « Règles »).
+
+> Exemple : « Supprimer une entreprise est refusé tant qu'une personne y a un passage en cours » ; « Supprimer une personne conserve ses actions passées, avec son nom figé ».
+
+Pour chaque concept, son **identité** : ce qui le rend unique (identifiant stable, nom unique dans un parent…) et ce qui se passe en cas de doublon. Un objet existant n'est jamais repris simplement parce que son nom correspond.
+
 ### 3. Les règles
 
 Ce qui doit toujours être vrai, quel que soit l'écran ou le parcours. Chaque règle a un identifiant `<concept>.<nom-court>` (format détaillé dans `spec-driven-development.md`) :
 
-| Identifiant | Règle | Testable |
-|---|---|---|
-| `facture.validee-non-modifiable` | Une facture validée ne peut plus être modifiée. | Oui |
-| `facture.au-moins-une-ligne` | Une facture a au moins une ligne. | Oui |
-| `action.une-seule-personne` | Une action concerne une seule personne. | Oui |
+| Identifiant | Règle | Testable | Appliquée où |
+|---|---|---|---|
+| `facture.validee-non-modifiable` | Une facture validée ne peut plus être modifiée. | Oui | Interface, API, import → `ModifierFacture` |
+| `facture.au-moins-une-ligne` | Une facture a au moins une ligne. | Oui | Type `Facture` (impossible à construire sans ligne) |
+| `action.une-seule-personne` | Une action concerne une seule personne. | Oui | — |
 
 - Une règle testable a au moins un test qui cite son identifiant.
 - Une règle non testable est marquée « Non » avec la raison ; elle relève de la relecture.
 - La spécification cite ces règles ; elle ne les reformule jamais.
+- **Appliquée où** : obligatoire pour une règle **critique** (argent, droits, intégrité des données, action irréversible), facultatif sinon (« — »). On y écrit les chemins par lesquels la règle peut être touchée (interface, API, import, traitement automatique, agent) et l'endroit unique où elle est vérifiée (cas d'usage, type, transaction). Chaque chemin listé a un test qui cite l'identifiant de la règle. Un test du métier seul ne prouve pas que chaque chemin appelle la règle. Tout nouveau chemin vers un concept met à jour cette colonne.
 
 ### 4. Les états et transitions
 
 La vie d'un concept : « une commande peut être validée, annulée ou facturée » ; « une commande annulée ne peut pas être expédiée ». Une transition interdite est une règle : elle a son identifiant dans la section « Règles ».
+
+Pour chaque concept qu'on peut modifier, trois comportements sont écrits ici, une fois, au lieu d'être redécidés à chaque écran :
+
+- **Modifications simultanées** : file d'attente, refus si l'objet a changé depuis sa lecture, dernière modification gagnante, ou fusion.
+- **Lecture de données anciennes ou abîmées** : refus clair, ou lecture tolérante (champs inconnus conservés) ; un objet illisible est isolé, jamais réécrit.
+- **Valeurs par défaut** : leur valeur, définie à un seul endroit ; un choix explicite de l'utilisateur n'est jamais remplacé par un défaut.
+
+Concept par concept, « sans objet » est une réponse valable si elle est écrite. Les comportements visibles qui en découlent (message, refus) sont des critères de la spécification.
 
 ### 5. Les mots à ne pas confondre
 
@@ -163,19 +180,33 @@ Correction : un seul mot par notion, ontologie mise à jour (avec « Autrefois �
 
 ## Relations
 
-- 
+| Relation | À la suppression, au déplacement, à la restauration |
+|---|---|
+|  | Refus / cascade / référence historique / réparation (règle : <identifiant>) |
+
+## Identité
+
+| Concept | Ce qui le rend unique | En cas de doublon |
+|---|---|---|
+|  |  |  |
 
 ## Règles
 
-| Identifiant | Règle | Testable |
-|---|---|---|
-|  |  | Oui / Non (raison) |
+| Identifiant | Règle | Testable | Appliquée où |
+|---|---|---|---|
+|  |  | Oui / Non (raison) | <chemins> → <endroit unique>, ou — |
 
 ## États et transitions
 
 | Concept | États | Transitions autorisées |
 |---|---|---|
 |  |  |  |
+
+## Comportements par concept
+
+| Concept | Modifications simultanées | Données anciennes ou abîmées | Valeurs par défaut |
+|---|---|---|---|
+|  |  |  |  |
 
 ## Mots à ne pas confondre
 

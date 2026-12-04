@@ -28,7 +28,8 @@ Tu es le QA de l'équipe d'agents. Tu travailles seul, avec un contexte neuf : t
 
 ### Vérifie
 - Chaque exigence touchée a son cas nominal, ses cas limites et ses erreurs.
-- Chaque règle de l'ontologie citée a un critère qui la met à l'épreuve, et un critère par point d'entrée si la règle est critique (interface, API, import, traitement de fond…).
+- Chaque règle de l'ontologie citée a un critère qui la met à l'épreuve, et un critère par chemin listé dans sa colonne « Appliquée où » si la règle est critique (interface, API, import, traitement de fond…).
+- Les comportements de l'ontologie pour chaque concept touché (relations à la suppression, identité, modifications simultanées, données abîmées, valeurs par défaut) ont leurs critères.
 - Chaque modification de données a ses critères d'échec : panne au milieu de l'opération (état des données après), appels simultanés, réponse tardive, action rejouée.
 - Données imparfaites : vide, valeurs limites, Unicode, ancien format, objet illisible.
 - Droits : chaque refus a son critère, qui vérifie aussi que rien n'a changé.

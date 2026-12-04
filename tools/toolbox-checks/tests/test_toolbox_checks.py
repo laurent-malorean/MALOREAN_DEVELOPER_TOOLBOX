@@ -184,6 +184,23 @@ class TraceabilityTest(Base):
         errors, warnings = tc.check_traceability(self.p.config(), strict=True)
         self.assertEqual((errors, warnings), ([], []))
 
+    def test_rules_table_with_application_column_is_read(self):
+        self.p.write(
+            "doc/ontology/ontology.md",
+            ONTOLOGY.replace(
+                "| Identifiant | Règle | Testable |\n|---|---|---|",
+                "| Identifiant | Règle | Testable | Appliquée où |\n|---|---|---|---|",
+            )
+            .replace("| Oui |", "| Oui | Interface, API → `creer_bidule` |")
+            .replace("| Non (subjectif) |", "| Non (subjectif) | — |"),
+        )
+        self.p.write(
+            "tests/test_a.py",
+            "# @spec bidules.creer.nominal\n# @spec bidules.creer.erreur\n# @rule bidule.jamais-vide\n",
+        )
+        errors, warnings = tc.check_traceability(self.p.config(), strict=True)
+        self.assertEqual((errors, warnings), ([], []))
+
     def test_spec_examples_in_code_fences_are_ignored(self):
         self.p.write("doc/specs/guide.md", "```\n### faux.exemple\n```\n")
         errors, _ = tc.check_traceability(self.p.config())
