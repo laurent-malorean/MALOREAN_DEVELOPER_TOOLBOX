@@ -6,6 +6,18 @@ Chaque version liste ce qui change et les **actions à faire dans les projets** 
 - **Mineure** : règle, fiche ou contrôle ajouté, sans action obligatoire.
 - **Correctif** : précision sans effet sur les projets.
 
+## v1.5.0 — 2026-12-29
+
+### Ce qui change
+
+- **Test de mutation** (`development-workflow.md`) : pour chaque mutant, lancer d'abord les tests qui exécutent le fichier modifié et s'arrêter au premier échec ; toute la suite seulement avant de conclure à un survivant.
+- **Test de mutation** : aucun processus lancé par l'outil ne survit au passage.
+
+### Actions dans les projets
+
+1. Mettre à jour : `python3 tools/install/toolbox_install.py install <projet>`.
+2. Aligner l'outil de mutation du projet sur ces deux règles, chacune prouvée par un test.
+
 ## v1.4.0 — 2026-12-29
 
 ### Ce qui change
