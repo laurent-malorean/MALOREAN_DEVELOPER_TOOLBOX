@@ -40,6 +40,7 @@ CONFIG_NAME = "toolbox-checks.json"
 DEFAULT_EXCLUDE_DIRS = {
     ".git", ".hg", ".svn", "node_modules", "vendor", "dist", "build", "target",
     ".venv", "venv", "__pycache__", ".next", ".nuxt", "coverage", ".idea", ".vscode",
+    "workingtree",
 }
 MAX_FILE_SIZE = 2_000_000
 

@@ -1071,6 +1071,15 @@ class ToolboxCopyTest(Base):
         self.assertEqual(tc.check_vocabulary(self.p.config()), [])
 
 
+class WorkingTreeTest(Base):
+    def test_working_copies_inside_the_project_are_not_read(self):
+        self.p.write("workingtree/autre/doc/notes.md", "Zorglub\n")
+        self.p.write("doc/notes.md", "Bidule\n")
+        read = [path.relative_to(self.p.root).as_posix() for path, _ in tc.iter_text_files(self.p.config(), [self.p.root])]
+        self.assertIn("doc/notes.md", read)
+        self.assertFalse([name for name in read if name.startswith("workingtree/")])
+
+
 class ConfigTest(unittest.TestCase):
     def test_config_file_overrides_defaults(self):
         p = Project()

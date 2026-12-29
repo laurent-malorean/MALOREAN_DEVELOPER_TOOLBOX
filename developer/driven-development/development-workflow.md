@@ -54,17 +54,17 @@ Toute modification du code se fait dans **sa branche et son propre worktree** (u
 
 Cycle de vie :
 
-1. **Créer**, depuis la branche principale à jour, à côté du dépôt (jamais dedans) :
+1. **Créer**, depuis la branche principale à jour, **dans le projet** : `workingtree/<nom>/` à la racine, jamais à côté du dépôt. Tout ce qui touche au projet reste ainsi dans son dossier, et le nom du projet n'est pas répété. `workingtree/` figure dans `.gitignore`, et les contrôles communs ne le lisent pas ; les outils du projet qui parcourent tout le dépôt (tests, analyse, recherche de secrets) doivent l'exclure aussi.
    ```sh
    git fetch origin
-   git worktree add ../<projet>--<nom> -b change/<nom> origin/main
+   git worktree add workingtree/<nom> -b change/<nom> origin/main
    ```
    Puis installer les dépendances dans ce worktree. Aucun secret ni donnée réelle n'y est copié automatiquement.
 2. **Travailler** : tous les agents du changement travaillent dans ce worktree, l'un après l'autre. Seuls des changements **indépendants** avancent en parallèle, chacun dans son worktree.
 3. **Se resynchroniser** avec la branche principale au moins avant chaque passage du juge, et après tout conflit : relire les comportements touchés des deux côtés, pas seulement le texte en conflit.
 4. **Supprimer** dès l'intégration, ou dès l'abandon décidé :
    ```sh
-   git worktree remove ../<projet>--<nom>
+   git worktree remove workingtree/<nom>
    git branch -d change/<nom>      # -D seulement pour un abandon décidé
    git worktree prune
    ```

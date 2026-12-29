@@ -30,11 +30,11 @@ Dis à l'humain la taille choisie, en une ligne, avant de continuer.
 
 ## 2. Isoler le changement
 
-Choisis un nom court en minuscules et tirets (`<nom>`), puis, depuis la racine du dépôt :
+Choisis un nom court en minuscules et tirets (`<nom>`), puis, depuis la racine du dépôt (la copie principale, où `.gitignore` contient `workingtree/` ; sinon, l'ajouter et le commiter d'abord) :
 
 ```sh
 git fetch origin
-git worktree add ../<projet>--<nom> -b change/<nom> origin/main
+git worktree add workingtree/<nom> -b change/<nom> origin/main
 ```
 
 Installe les dépendances dans ce worktree. Tout le reste du changement se fait **dans ce worktree**, jamais dans la copie de travail principale. Aucun secret ni donnée réelle n'y est copié.
@@ -104,9 +104,9 @@ Présente à l'humain le bilan de `tasks.md`, les modifications de l'ontologie e
 1. `python3 tools/toolbox-checks/toolbox_checks.py release doc/changes/<nom> --archive`
 2. Ajoute la ligne du changement dans l'index des décisions de l'ontologie, statut « En vigueur » ; si le changement remplace une décision, passe l'ancienne à « Remplacée par `archive/<dossier>` ».
 3. Commite, puis intègre seulement si la CI a validé **la version fusionnée**.
-4. Supprime le worktree et la branche :
+4. Depuis la racine du dépôt, supprime le worktree et la branche :
    ```sh
-   git worktree remove ../<projet>--<nom>
+   git worktree remove workingtree/<nom>
    git branch -d change/<nom>
    git worktree prune
    ```

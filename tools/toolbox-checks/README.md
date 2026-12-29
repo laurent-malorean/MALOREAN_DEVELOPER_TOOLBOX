@@ -55,7 +55,7 @@ Tout est optionnel, sauf `test_paths` dès que le projet a une spécification ou
 |---|---|---|
 | `doc_dir` | Dossier de documentation | `doc` |
 | `test_paths` | Fichiers de test, seuls lus pour les annotations `@spec` / `@rule` : dossiers, fichiers, ou motifs (`src/*.test.ts` ; un `*` couvre aussi les sous-dossiers). Une annotation hors de ces chemins ne compte pas | **obligatoire** dès qu'il y a une spécification ou une règle |
-| `exclude_dirs` | Dossiers ignorés, en plus de `.git`, `node_modules`, `vendor`, `dist`, `build`, `target`, `.venv`, `venv`, `coverage`… | — |
+| `exclude_dirs` | Dossiers ignorés, en plus de `.git`, `node_modules`, `vendor`, `dist`, `build`, `target`, `.venv`, `venv`, `coverage`, `workingtree`… | — |
 | `exclude_globs` | Fichiers ignorés (chemin relatif à la racine) | — |
 | `mutation_paths` | Motifs des fichiers que la mutation modifie (`src/domain/*.ts`). Si renseigné, chaque règle critique cite dans « Appliquée où », entre accents graves, des chemins de code, et chacun doit être dans ce périmètre | — (contrôle inactif) |
 | `startup_check` | `true` : dès que le projet contient du code, `commit` lance aussi `startup` et refuse le commit si la préparation manque. Est du code tout fichier de l'index git hors `doc/`, chemins cachés, `tools/toolbox-checks/`, `toolbox-checks.json` et Markdown de la racine | `false` ; `true` dans le modèle des nouveaux projets |

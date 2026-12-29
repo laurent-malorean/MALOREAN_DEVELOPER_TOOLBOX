@@ -6,6 +6,19 @@ Chaque version liste ce qui change et les **actions à faire dans les projets** 
 - **Mineure** : règle, fiche ou contrôle ajouté, sans action obligatoire.
 - **Correctif** : précision sans effet sur les projets.
 
+## v1.4.0 — 2026-12-29
+
+### Ce qui change
+
+- **Emplacement des worktrees** : `workingtree/<nom>/` à la racine du projet, au lieu de `../<projet>--<nom>` à côté du dépôt. Tout ce qui touche au projet reste dans son dossier. Le flux de développement, la fiche de démarrage et `/change` sont alignés.
+- **Contrôles communs** : `workingtree` est exclu par défaut, pour ne pas lire les copies de travail avec la copie principale.
+
+### Actions dans les projets
+
+1. Mettre à jour : `python3 tools/install/toolbox_install.py install <projet>`.
+2. Ajouter `workingtree/` à `.gitignore`, et l'exclure des outils du projet qui parcourent tout le dépôt.
+3. Déplacer un worktree existant quand aucun agent n'y travaille : `git worktree move ../<projet>--<nom> workingtree/<nom>`, depuis la copie principale.
+
 ## v1.3.0 — 2026-12-29
 
 Corrections issues du démarrage d'un projet neuf, où l'agent demandait à coder sans architecture ni découpage.
