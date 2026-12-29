@@ -82,7 +82,7 @@ Préférer un type impossible à construire dans un état invalide à une vérif
 
 ## Où l'écrire dans un projet
 
-- `doc/architecture.md` : les responsabilités, le sens des dépendances autorisé, les contrats et leur source, les commandes de contrôle. **Une page.** Les règles métier restent dans l'ontologie.
+- `doc/architecture.md` : les responsabilités, le sens des dépendances autorisé, les contrats et leur source, les commandes de contrôle. **Une page.** Les règles métier restent dans l'ontologie. Il est écrit et validé par l'humain **avant le premier code** (`../driven-development/project-bootstrap.md`).
 - Un choix structurant est expliqué dans la rubrique « Décision » de la proposition du changement qui l'introduit ; l'index des décisions de l'ontologie permet de le retrouver.
 
 ## Erreurs à éviter

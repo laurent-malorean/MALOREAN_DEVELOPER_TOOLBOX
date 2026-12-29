@@ -1,5 +1,7 @@
 """Tests des contrôles communs. Lancer : python3 -m unittest discover tools/toolbox-checks/tests"""
+import contextlib
 import datetime
+import io
 import json
 import os
 import shutil
@@ -1080,6 +1082,119 @@ class ConfigTest(unittest.TestCase):
             self.assertEqual(cfg.test_paths, [p.root / "spec"])
         finally:
             p.close()
+
+
+LOTS = """\
+# Lots — Démo
+
+Validée le : 2026-01-02
+
+## Lots
+
+### Lot 1 — Créer
+- `bidules.creer`
+"""
+
+
+class StartupTest(unittest.TestCase):
+    def setUp(self):
+        self.p = Project()
+        self.addCleanup(self.p.close)
+        self.p.write("doc/ontology/ontology.md", ONTOLOGY)
+        self.p.write("doc/specs/bidules.md", SPEC)
+        self.p.write("toolbox-checks.json", '{"test_paths": ["tests"], "startup_check": true}')
+
+    def ready(self):
+        self.p.write("doc/architecture.md", "# Architecture\n")
+        self.p.write("doc/lots.md", LOTS)
+
+    def commit_command(self):
+        tc.write_test_lines(self.p.config())
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = tc.main(["--root", str(self.p.root), "commit"])
+        return code, out.getvalue()
+
+    def test_specs_without_any_code_can_be_committed(self):
+        self.p.write(".claude/agents/qa.md", "x\n")
+        self.p.write("CLAUDE.md", "x\n")
+        code, out = self.commit_command()
+        self.assertEqual(code, 0, out)
+        self.assertIn("toléré tant que le projet n'a aucun code", out)
+
+    def test_unread_tests_block_as_soon_as_code_exists(self):
+        self.ready()
+        self.p.write("src/app.py", "x = 1\n")
+        code, out = self.commit_command()
+        self.assertEqual(code, 1)
+        self.assertIn("n'a rien lu", out)
+
+    def test_unread_tests_block_in_strict_mode_even_without_code(self):
+        errors, _ = tc.check_traceability(self.p.config(), strict=True)
+        self.assertTrue(any("n'a rien lu" in e for e in errors), errors)
+
+    def test_first_code_is_refused_without_architecture_and_lots(self):
+        self.p.write("tests/test_a.py", "# rien\n")
+        code, out = self.commit_command()
+        self.assertEqual(code, 1)
+        self.assertIn("doc/architecture.md", out)
+        self.assertIn("doc/lots.md", out)
+
+    def test_first_code_is_accepted_once_prepared(self):
+        self.ready()
+        self.p.write("tests/test_a.py", "# rien\n")
+        code, out = self.commit_command()
+        self.assertEqual(code, 0, out)
+        self.assertIn("[Démarrage] OK", out)
+
+    def test_commit_ignores_startup_when_not_enabled(self):
+        self.p.write("toolbox-checks.json", '{"test_paths": ["tests"]}')
+        self.p.write("tests/test_a.py", "# rien\n")
+        code, out = self.commit_command()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("[Démarrage]", out)
+
+    def test_startup_command_checks_even_without_code(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(tc.main(["--root", str(self.p.root), "startup"]), 1)
+            self.ready()
+            self.assertEqual(tc.main(["--root", str(self.p.root), "startup"]), 0)
+
+    def test_empty_architecture_is_refused(self):
+        self.ready()
+        self.p.write("doc/architecture.md", "\n")
+        self.assertEqual(len(tc.check_startup(self.p.config())[0]), 1)
+
+    def test_lots_need_human_validation(self):
+        self.ready()
+        self.p.write("doc/lots.md", LOTS.replace("Validée le : 2026-01-02", "Validée le : <date>"))
+        errors, _ = tc.check_startup(self.p.config())
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("Validée le", errors[0])
+
+    def test_lots_need_at_least_one_lot(self):
+        self.ready()
+        self.p.write("doc/lots.md", "# Lots\n\nValidée le : 2026-01-02\n")
+        errors, warnings = tc.check_startup(self.p.config())
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("aucun lot", errors[0])
+        self.assertTrue(any("sans lot « bidules.creer »" in w for w in warnings), warnings)
+
+    def test_requirement_unknown_or_in_two_lots_is_refused(self):
+        self.ready()
+        self.p.write("doc/lots.md", LOTS + "\n### Lot 2 — Suite\n- `bidules.creer`\n- `bidules.inconnue`\n")
+        errors, _ = tc.check_startup(self.p.config())
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(any("déjà dans « Lot 1 — Créer »" in e for e in errors), errors)
+        self.assertTrue(any("inconnue « bidules.inconnue »" in e for e in errors), errors)
+
+    def test_only_staged_files_count_as_code_in_a_git_project(self):
+        self.p.commit()
+        self.p.write("essai/capture.py", "x = 1\n")
+        self.assertEqual(tc.code_files(self.p.config()), [])
+        self.p.git("add", "essai/capture.py")
+        self.assertEqual(tc.code_files(self.p.config()), ["essai/capture.py"])
 
 
 if __name__ == "__main__":

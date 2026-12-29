@@ -6,6 +6,24 @@ Chaque version liste ce qui change et les **actions à faire dans les projets** 
 - **Mineure** : règle, fiche ou contrôle ajouté, sans action obligatoire.
 - **Correctif** : précision sans effet sur les projets.
 
+## v1.3.0 — 2026-12-29
+
+Corrections issues du démarrage d'un projet neuf, où l'agent demandait à coder sans architecture ni découpage.
+
+### Ce qui change
+
+- **Démarrage d'un projet neuf** (`project-bootstrap.md`) : étapes ajoutées pour le vocabulaire et les spécifications, l'essai technique jetable, la maquette, le découpage en lots et la validation humaine de la préparation, toutes avant le premier code.
+- **Lots** : nouveau document `doc/lots.md`, un socle puis des lots utilisables, essayés un par un par l'humain.
+- **Verrou avant le code** : nouvelle commande `startup` (architecture remplie, lots écrits et validés, chaque exigence dans un seul lot). `/change` la lance tant que le projet n'a rien livré. Avec la nouvelle clé `startup_check`, le commit la lance aussi dès que le projet contient du code ; elle est activée dans le modèle des nouveaux projets.
+- **Spécifications avant les tests** : `test_paths` sans aucun fichier lisible est un avertissement tant que le projet n'a aucun code, et reste une erreur ensuite. Avant, les spécifications ne pouvaient pas être commitées avant le premier test.
+- **Architecte** : il lit `doc/architecture.md` et signale tout écart.
+
+### Actions dans les projets
+
+1. Mettre à jour : `python3 tools/install/toolbox_install.py install <projet>`.
+2. Projet pas encore codé : ajouter `"startup_check": true` dans `toolbox-checks.json`, écrire `doc/architecture.md` et `doc/lots.md`.
+3. Projet déjà en développement : rien d'obligatoire ; sans la clé, le commit ne change pas.
+
 ## v1.2.1 — 2026-12-04
 
 ### Ce qui change

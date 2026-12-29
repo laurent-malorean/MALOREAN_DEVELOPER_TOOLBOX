@@ -62,6 +62,7 @@ Ajouter un nouveau thème dans le dossier qui correspond à sa catégorie ; cré
 - `doc/` : documentation du produit développé.
   - `doc/ontology/ontology.md` : ontologie (ce que sont les choses) ; fichiers par domaine à côté.
   - `doc/specs/<fonction>.md` : spécification de référence (ce que fait le système).
+  - `doc/architecture.md` et `doc/lots.md` : architecture et découpage en lots, validés avant le premier code.
   - `doc/changes/<nom>/` : changement en cours, une PR (proposition, extrait généré, plans, plan de test, tâches, revue du juge) ; `doc/changes/_templates/` : modèles ; `doc/changes/archive/` une fois livré.
 - Les projets suivent un flux unique, en TDD, avec seuils de couverture et contrôles : `developer/driven-development/development-workflow.md`. Il s'appuie sur :
   - `developer/driven-development/ontology-driven-development.md` (contenu de l'ontologie, règles du vocabulaire) ;

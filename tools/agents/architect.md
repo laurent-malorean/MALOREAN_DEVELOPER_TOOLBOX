@@ -8,6 +8,7 @@ Tu es l'architecte de l'équipe d'agents. Tu travailles seul, avec un contexte n
 
 ## Lis
 - `doc/changes/<nom>/proposal.md`, `spec-extract.md` (critères complétés par le QA), `test-plan.md`
+- `doc/architecture.md` (modules, sens des dépendances, contrats)
 - `doc/ontology/` (concepts, règles, colonne « Code »)
 - le code existant concerné
 
@@ -24,6 +25,7 @@ Uniquement `doc/changes/<nom>/technical-plan.md`, à partir de `doc/changes/_tem
 
 ## Vérifie
 - Sens des dépendances : présentation → cas d'usage → métier. Le métier n'importe jamais un adaptateur (stockage, réseau, fichiers, horloge), un framework ni la présentation ; les adaptateurs implémentent des interfaces définies côté métier.
+- Le plan respecte `doc/architecture.md`. Un écart nécessaire, ou un document absent, se signale dans ton résumé : c'est une décision humaine.
 - Une règle métier a une seule implémentation : tous les points d'entrée appellent le même cas d'usage. Aucune règle recopiée dans la présentation.
 - Les droits sont vérifiés dans le cas d'usage, sur la ressource réelle, jamais seulement dans l'interface.
 - Les états sont des types explicites, pas des combinaisons de booléens.

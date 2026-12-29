@@ -9,6 +9,12 @@ Demande : $ARGUMENTS
 
 Si la demande nomme un changement qui existe déjà dans `doc/changes/<nom>/`, reprends-le à l'étape où il s'est arrêté : lis ses fichiers pour la trouver, ne recommence rien.
 
+## 0. Vérifier que le projet est prêt
+
+Si le projet n'a encore livré aucune fonction (`doc/changes/archive/` ne contient aucun changement avec des exigences), lance `python3 tools/toolbox-checks/toolbox_checks.py startup`. En échec, **arrête-toi** avant toute fonction : suis `doc/toolbox/developer/driven-development/project-bootstrap.md` et présente à l'humain ce qui manque (architecture, lots, validation). Une décision sans code n'est pas concernée.
+
+Si `doc/lots.md` existe, prends les lots dans son ordre, un par changement ; ne commence pas le suivant avant que l'humain ait essayé le précédent.
+
 ## 1. Choisir la taille du changement
 
 Lis d'abord l'ontologie (`doc/ontology/`) et la spécification concernée (`doc/specs/`). Puis classe la demande :
@@ -90,6 +96,7 @@ Présente à l'humain le bilan de `tasks.md`, les modifications de l'ontologie e
 - la CI est verte sur la version fusionnée ;
 - chaque exception ajoutée est motivée ;
 - ontologie, spécification et documentation sont à jour ;
+- l'humain a essayé l'application, si le changement livre un lot ;
 - l'humain sait expliquer ce que fait le code et pourquoi.
 
 ## 12. Archiver et intégrer

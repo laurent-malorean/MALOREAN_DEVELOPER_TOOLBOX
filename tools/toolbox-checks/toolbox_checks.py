@@ -81,6 +81,7 @@ class Config:
     test_globs: List[str] = field(default_factory=list)
     commit_commands: List[str] = field(default_factory=list)
     mutation_paths: List[str] = field(default_factory=list)
+    startup_check: bool = False
     # Dossier de l'outil lui-même : jamais analysé (ses tests et sa doc contiennent des exemples).
     tool_dir: Path = field(default_factory=lambda: Path(__file__).resolve().parent)
 
@@ -124,6 +125,7 @@ def load_config(root: Path) -> Config:
         test_globs=[p for p in data.get("test_paths", []) if _is_glob(p)],
         commit_commands=list(data.get("commit_commands", [])),
         mutation_paths=list(data.get("mutation_paths", [])),
+        startup_check=data.get("startup_check", False) is True,
     )
 
 
@@ -399,6 +401,69 @@ def check_mutation_scope(cfg: Config) -> List[str]:
     return errors
 
 
+def code_files(cfg: Config) -> List[str]:
+    """Fichiers du projet qui ne sont ni de la documentation ni la boîte à outils : tout sauf
+    `doc/`, l'outil lui-même, les chemins cachés (.claude, .github, .gitignore), les fichiers
+    Markdown de la racine et la configuration des contrôles. Dans un dépôt git, seuls les
+    fichiers de l'index comptent : un essai ignoré ou non ajouté n'est pas du code livré."""
+    listed = _git(cfg, "ls-files", "-z", "--cached")
+    if listed.returncode == 0:
+        names = [n for n in listed.stdout.split("\0") if n]
+    else:
+        names = [_rel(cfg, p) for p in cfg.root.rglob("*") if p.is_file()]
+    return sorted(
+        n for n in names
+        if not any(part.startswith(".") for part in n.split("/"))
+        and not _is_under(cfg.root / n, cfg.doc)
+        and not _is_under(cfg.root / n, cfg.tool_dir)
+        and not n.startswith("tools/toolbox-checks/")
+        and n != CONFIG_NAME
+        and not ("/" not in n and n.lower().endswith(".md"))
+    )
+
+
+def check_startup(cfg: Config) -> Tuple[List[str], List[str]]:
+    """Préparation d'un projet avant son premier code : architecture écrite, lots écrits et
+    validés par l'humain. Chaque exigence citée dans un lot existe et n'est que dans un lot ;
+    une exigence sans lot est un avertissement."""
+    errors: List[str] = []
+    architecture = cfg.doc / "architecture.md"
+    if not architecture.is_file() or not architecture.read_text(encoding="utf-8").strip():
+        errors.append(f"{_rel(cfg, architecture)} : absent ou vide ; l'architecture s'écrit avant le code")
+
+    lots = cfg.doc / "lots.md"
+    if not lots.is_file():
+        errors.append(f"{_rel(cfg, lots)} : absent ; le découpage en lots s'écrit avant le code")
+        return errors, []
+    text = lots.read_text(encoding="utf-8")
+    if not DECISION_DATE.search("\n".join(l for _, l in _lines_outside_fences(text))):
+        errors.append(f"{_rel(cfg, lots)} : ligne « Validée le : AAAA-MM-JJ » absente ; l'humain valide avant le code")
+
+    specs = parse_specs(cfg)
+    current, owner = None, {}
+    has_lot = False
+    for number, line in _lines_outside_fences(text):
+        heading = re.match(r"^(#{1,3})\s+(.*\S)", line)
+        if heading:
+            current = heading.group(2) if len(heading.group(1)) == 3 else None
+            has_lot = has_lot or current is not None
+            continue
+        if current is None:
+            continue
+        for identifier in re.findall(r"^\s*[-*]\s+`([^`\s]+)`", line):
+            where = f"{_rel(cfg, lots)}:{number}"
+            if identifier not in specs.requirements:
+                errors.append(f"{where} : exigence inconnue « {identifier} »")
+            elif identifier in owner:
+                errors.append(f"{where} : exigence « {identifier} » déjà dans « {owner[identifier]} »")
+            else:
+                owner[identifier] = current
+    if not has_lot:
+        errors.append(f"{_rel(cfg, lots)} : aucun lot (titre « ### »)")
+    warnings = [f"{r['where']} : exigence sans lot « {i} »" for i, r in specs.requirements.items() if i not in owner]
+    return errors, warnings
+
+
 def check_traceability(cfg: Config, strict: bool = False) -> Tuple[List[str], List[str]]:
     """(erreurs, avertissements). En mode strict, l'absence de test est une erreur."""
     specs = parse_specs(cfg)
@@ -420,10 +485,11 @@ def check_traceability(cfg: Config, strict: bool = False) -> Tuple[List[str], Li
         )
 
     if (specs.criteria or rules) and cfg.has_test_paths and not any(True for _ in _test_files(cfg)):
-        errors.append(
-            f"{CONFIG_NAME} : « test_paths » ne désigne aucun fichier de test lisible ; "
-            "un contrôle qui n'a rien lu ne prouve rien"
-        )
+        message = f"{CONFIG_NAME} : « test_paths » ne désigne aucun fichier de test lisible"
+        if strict or code_files(cfg):
+            errors.append(f"{message} ; un contrôle qui n'a rien lu ne prouve rien")
+        else:
+            warnings.append(f"{message} ; toléré tant que le projet n'a aucun code")
 
     for identifier, requirement in specs.requirements.items():
         if not requirement["criteria"]:
@@ -946,6 +1012,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub.add_parser("extract", help="génère l'extrait de spécification des changements en cours")
     sub.add_parser("decisions", help="index des décisions : changements cités existants et uniques")
     sub.add_parser("exceptions", help="exceptions aux contrôles : règle, motif, date de réexamen")
+    sub.add_parser("startup", help="préparation avant le premier code : architecture, lots, validation humaine")
     c = sub.add_parser("commit", help="contrôles avant commit")
     c.add_argument("--stage", action="store_true",
                    help="ajoute à l'index les fichiers générés régénérés (hook pre-commit) au lieu de bloquer")
@@ -981,6 +1048,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         errors, warnings = check_decisions(cfg)
         return 0 if _report("Décisions", errors, warnings) else 1
 
+    if args.command == "startup":
+        errors, warnings = check_startup(cfg)
+        return 0 if _report("Démarrage", errors, warnings) else 1
+
     if args.command == "commit":
         ok = _report("Vocabulaire", check_vocabulary(cfg))
         errors, warnings = check_traceability(cfg)
@@ -988,6 +1059,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         ok = _report_exceptions(cfg) and ok
         errors, warnings = check_decisions(cfg)
         ok = _report("Décisions", errors, warnings) and ok
+        if cfg.startup_check and code_files(cfg):
+            errors, warnings = check_startup(cfg)
+            ok = _report("Démarrage", errors, warnings) and ok
         written = [f"régénéré : {_rel(cfg, p)}" for p in write_test_lines(cfg)]
         messages = written + sync_extracts(cfg)
         extract_errors = [m[2:] for m in messages if m.startswith("✗")]

@@ -29,6 +29,7 @@
 - Spécifications : `doc/specs/`
 - Changements : `doc/changes/` (en cours), `doc/changes/archive/` (livrés)
 - Architecture, volumes et budgets : `doc/architecture.md`
+- Lots de la première version, dans l'ordre : `doc/lots.md`
 - Sécurité : `doc/security.md`
 - Observabilité : `doc/observability.md` <si service exposé ou permanent>
 - Démarrage : `doc/bootstrap.md`

@@ -4,5 +4,6 @@
   "exclude_dirs": [],
   "exclude_globs": [],
   "mutation_paths": [],
+  "startup_check": true,
   "commit_commands": []
 }

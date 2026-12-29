@@ -204,6 +204,7 @@ Code exclu de la mesure : uniquement le code généré et la configuration, list
 | Chaque critère touché figure au bilan ; vérifications manuelles du plan de test cochées | Avant archivage | Oui | `../ai-agent/agent-team.md` |
 | Test de mutation des fichiers modifiés : survivants listés | Fin de fonction | Non, survivants à corriger à la tâche suivante | Ce fichier |
 | Test de mutation : seuil et sans recul, aucun survivant non traité | Livraison | Oui | Ce fichier |
+| Projet préparé avant son premier code : architecture, lots, validation humaine (si `startup_check` est activé) | Chaque commit, et au lancement de `/change` | Oui | `project-bootstrap.md` |
 | Index des décisions : chaque changement cité existe, une seule fois | Chaque commit | Oui | Méthode par l'ontologie |
 | Même règle appliquée à deux endroits : test de concordance sur un jeu de cas commun | Chaque commit | Oui | `../archi/architecture.md` |
 | Essai sur l'application réelle (parcours critiques) | Livraison, et après chaque refonte d'interface | Oui | `../../design/ux-ui/ui-architecture.md` |
