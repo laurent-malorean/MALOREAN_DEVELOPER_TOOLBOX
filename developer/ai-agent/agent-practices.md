@@ -29,6 +29,14 @@ L'agent applique « Lancer les bons contrôles au bon moment » du flux de déve
 
 > Incident : un mot remplacé dans des fichiers de l'interface pour l'aligner sur l'ontologie, sans relancer la mise en forme. Le remplacement a raccourci des lignes ; la CI longue a échoué sur son tout premier contrôle.
 
+## S'arrêter quand la preuve est faite
+
+Pour une correction, la preuve est : ce qui échouait passe, et les contrôles du commit passent. L'agent s'arrête là et le dit. Il ne lance pas de passage long « pour être sûr », et ne rejoue pas ce qui est déjà vert. Un passage long se lance à la fin d'une nouvelle fonction, ou quand l'humain le demande.
+
+Si deux règles du projet se contredisent sur ce qu'il faut lancer, l'agent applique la moins coûteuse et signale la contradiction.
+
+> Incident : quatre corrections déjà prouvées par leurs tests ciblés ; l'agent a pourtant lancé la vérification complète, puis préparé le rejeu de quatre lots de mutation. Une règle l'interdisait, une autre le demandait à chaque fin de tâche. L'humain a dû l'arrêter.
+
 ## Garder la trace de chaque exécution
 
 L'agent écrit le journal de chaque exécution dans un fichier distinct et horodaté, jamais en écrasant le précédent. Il peut ainsi dire quand et pourquoi une exécution a échoué.

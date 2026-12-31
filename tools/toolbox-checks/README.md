@@ -59,7 +59,17 @@ Tout est optionnel, sauf `test_paths` dès que le projet a une spécification ou
 | `exclude_globs` | Fichiers ignorés (chemin relatif à la racine) | — |
 | `mutation_paths` | Motifs des fichiers que la mutation modifie (`src/domain/*.ts`). Si renseigné, chaque règle critique cite dans « Appliquée où », entre accents graves, des chemins de code, et chacun doit être dans ce périmètre | — (contrôle inactif) |
 | `startup_check` | `true` : dès que le projet contient du code, `commit` lance aussi `startup` et refuse le commit si la préparation manque. Est du code tout fichier de l'index git hors `doc/`, chemins cachés, `tools/toolbox-checks/`, `toolbox-checks.json` et Markdown de la racine | `false` ; `true` dans le modèle des nouveaux projets |
+| `long_commands` | Commandes longues du projet (`"./scripts/ci.sh --full"`), refusées à l'agent pendant une correction (voir « Garde des commandes longues ») | aucune (garde inactive) |
+| `long_commands_branches` | Branches où elles sont refusées | `main`, `master`, `fix/*` |
 | `commit_commands` | Commandes du projet lancées par `commit` (tests, couverture, lint) | aucune |
+
+## Garde des commandes longues
+
+`long_commands_guard.py` est un crochet `PreToolUse` de Claude Code, branché dans `.claude/settings.json` (créé à l'installation ; dans un projet qui a déjà ce fichier, y ajouter le crochet de `tools/templates/project/settings.json`). Sur les branches où l'on corrige, il refuse à l'agent les commandes de `long_commands` : une correction se vérifie par ce qui échouait, puis par les contrôles du commit ([bug-fixing.md](../../developer/driven-development/bug-fixing.md)). Sur la branche d'une fonction (`change/<nom>`), tout reste permis ; l'humain n'est jamais bloqué dans son terminal.
+
+Une commande est reconnue si elle lance le même programme avec au moins les mêmes mots, dans n'importe quel ordre. La citer n'est pas la lancer. C'est un garde-fou contre l'oubli, pas une sécurité : une commande lancée par un autre script n'est pas vue.
+
+Vérifier une fois qu'il agit : demander à l'agent `true || <commande longue>` sur la branche principale. La commande doit être refusée ; sans la garde, elle ne lancerait rien.
 
 ## Annoter un test
 

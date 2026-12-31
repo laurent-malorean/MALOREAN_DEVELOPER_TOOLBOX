@@ -22,7 +22,7 @@ Lis d'abord l'ontologie (`doc/ontology/`) et la spécification concernée (`doc/
 - **Nouvelle fonctionnalité avec interface** : pipeline complet (étapes 2 à 12).
 - **Nouvelle fonctionnalité sans interface** : sans designer ni passe légère de l'architecte (étape 6 sautée).
 - **Bug qui révèle une exigence manquante** : dossier léger. Étapes 2, 3 (proposition, exigence ajoutée), 4 (QA en préparation), 7, 8, 9, 11 et 12. Ni architecte, ni designer, ni passe finale du QA.
-- **Bug sur un comportement déjà spécifié** : pas de dossier. Branche et worktree, puis le développeur (test qui reproduit le bug et cite le critère, puis correctif), puis le juge sur les modifications : il rend son verdict dans son résumé, que tu reportes dans la description de la PR.
+- **Bug sur un comportement déjà spécifié** : pas de dossier. Branche `fix/<nom>` et worktree, puis le développeur (test qui reproduit le bug et cite le critère, puis correctif), puis le juge sur les modifications : il rend son verdict dans son résumé, que tu reportes dans la description de la PR.
 - **Décision sans code** (outil, seuil, convention) : `proposal.md` seul, rubrique « Décision » remplie. Après validation humaine, ajoute la ligne `Validée le : AAAA-MM-JJ`, puis `python3 tools/toolbox-checks/toolbox_checks.py release doc/changes/<nom> --decision --archive`, puis l'étape 12 (index des décisions).
 - **Remaniement sans changement de comportement, faute de frappe** : pas d'agent ; le développeur seul, cycle TDD et contrôles habituels.
 
@@ -36,6 +36,8 @@ Choisis un nom court en minuscules et tirets (`<nom>`), puis, depuis la racine d
 git fetch origin
 git worktree add workingtree/<nom> -b change/<nom> origin/main
 ```
+
+Pour un bug, la branche s'appelle `fix/<nom>` : la garde des commandes longues y refuse la CI complète à l'agent.
 
 Installe les dépendances dans ce worktree. Tout le reste du changement se fait **dans ce worktree**, jamais dans la copie de travail principale. Aucun secret ni donnée réelle n'y est copié.
 

@@ -15,6 +15,7 @@ Prérequis : Python 3.9 ou plus, git, aucune dépendance. Le script se lance dep
 | Fiches `*.md` de `developer/`, `design/`, `tools/`, `README.md`, `CHANGELOG.md` | `doc/toolbox/` | Référence lue par la session principale et les agents ; liens relatifs conservés |
 | `tools/templates/project/CLAUDE.md` | `CLAUDE.md` | Manifeste du projet, à remplir — **créé seulement s'il n'existe pas** |
 | `tools/templates/project/toolbox-checks.json` | `toolbox-checks.json` | Configuration des contrôles — **créée seulement si elle n'existe pas** |
+| `tools/templates/project/settings.json` | `.claude/settings.json` | Réglages Claude Code, avec la garde des commandes longues — **créés seulement s'ils n'existent pas** ; sinon l'installation signale la garde à ajouter |
 
 Seuls les fichiers suivis par git sont copiés : jamais `CLAUDE.local.md`, `_SECRET/`, `tmp/` ni un fichier non commité. Aucun fichier nommé `CLAUDE.md` n'est copié dans `doc/toolbox/` : l'agent le chargerait comme instructions.
 
@@ -31,7 +32,7 @@ python3 tools/install/toolbox_install.py install <chemin du projet>
 Puis, dans le projet :
 
 1. Activer le hook une fois : `git config core.hooksPath tools/toolbox-checks`. Les hooks `pre-commit` et `pre-push` de la boîte à outils lancent d'abord ceux du projet placés dans `.git/hooks/` : ses gardes locales restent actives. Un projet qui garde ses hooks ailleurs appelle `tools/toolbox-checks/pre-commit` depuis le sien.
-2. Remplir `CLAUDE.md` (chaque `<…>`) et `toolbox-checks.json` (`test_paths` désigne les fichiers de test ; un motif avec `*` couvre les tests placés à côté du code, par exemple `src/*.test.ts`).
+2. Remplir `CLAUDE.md` (chaque `<…>`) et `toolbox-checks.json` (`test_paths` désigne les fichiers de test ; un motif avec `*` couvre les tests placés à côté du code, par exemple `src/*.test.ts` ; `long_commands` liste les commandes longues refusées à l'agent pendant une correction).
 3. Commiter le tout dans un seul commit : `chore: boîte à outils <révision>`.
 4. Suivre la fiche de démarrage : `doc/toolbox/developer/driven-development/project-bootstrap.md`.
 

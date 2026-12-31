@@ -27,8 +27,9 @@ Pour résorber des défauts déjà en stock : chaque semaine, les **3 défauts l
 2. **Trouver la cause.** Pas le symptôme : quelle règle, quel contrat, quel contrôle manquait ?
 3. **Classer.** Défaut fonctionnel, régression, défaut d'intégration, erreur de conception, test défectueux, ou en fait demande d'évolution. Une évolution n'est pas un bug : elle suit le flux normal.
 4. **Chercher les autres endroits.** Les autres points d'entrée, écrans ou modules qui ont la même cause.
-5. **Corriger** au plus petit endroit responsable ; le test passe au vert, toute la suite aussi.
-6. **Choisir le niveau de capitalisation** (ci-dessous) et le noter dans le bilan de la PR, ou dans sa description s'il n'y a pas de dossier.
+5. **Corriger** au plus petit endroit responsable ; le test passe au vert.
+6. **Vérifier, puis s'arrêter.** Rejouer ce qui échouait (le test, le mutant, la photo d'écran, ciblés), puis les contrôles du commit, une fois. Rien d'autre : la CI de l'intégration et celle de la nuit contrôlent le reste (voir « Lancer les bons contrôles au bon moment » dans `development-workflow.md`).
+7. **Choisir le niveau de capitalisation** (ci-dessous) et le noter dans le bilan de la PR, ou dans sa description s'il n'y a pas de dossier.
 
 ## Les niveaux de capitalisation
 
@@ -56,6 +57,7 @@ Si la cause est générale (indépendante du projet), elle remonte à la boîte 
 
 ## Erreurs à éviter
 
+- Lancer la CI complète ou toute la mutation pour une correction déjà prouvée par son test.
 - Corriger sans avoir vu le test échouer d'abord.
 - Créer une règle générale pour un incident isolé.
 - Compter les commits « fix » au lieu de suivre la récidive par cause.

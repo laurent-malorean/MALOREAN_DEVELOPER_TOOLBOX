@@ -59,6 +59,7 @@ Cycle de vie :
    git fetch origin
    git worktree add workingtree/<nom> -b change/<nom> origin/main
    ```
+   Pour une **correction**, la branche s'appelle `fix/<nom>` au lieu de `change/<nom>` : la garde des commandes longues s'appuie sur ce nom (voir « Lancer les bons contrôles au bon moment »).
    Puis installer les dépendances dans ce worktree. Aucun secret ni donnée réelle n'y est copié automatiquement.
 2. **Travailler** : tous les agents du changement travaillent dans ce worktree, l'un après l'autre. Seuls des changements **indépendants** avancent en parallèle, chacun dans son worktree.
 3. **Se resynchroniser** avec la branche principale au moins avant chaque passage du juge, et après tout conflit : relire les comportements touchés des deux côtés, pas seulement le texte en conflit.
@@ -250,16 +251,18 @@ Les contrôles lancés dépendent de ce qu'on a touché. Un échec qui se voit e
 |---|---|---|
 | Spécification ou ontologie seulement | Vocabulaire et traçabilité (`toolbox_checks.py commit`, déjà lancé par le hook) | Quelques secondes |
 | Du code, y compris par un remplacement de texte | Mise en forme, analyse du code, tests de la partie touchée | Rapide |
-| Prêt à intégrer | La CI complète, une seule fois | Longue |
+| Une correction (bug, test en échec, mutant survivant) | Ce qui échouait, ciblé, puis les contrôles du commit, une fois ; rien d'autre | Rapide |
+| Nouvelle fonction prête à intégrer | La CI complète, une seule fois | Longue |
 
 - **Rapide avant long** : on ne lance la CI complète qu'une fois les contrôles rapides de la partie touchée au vert.
+- **Une correction s'arrête là.** L'agent ne lance ni la CI complète, ni la mutation complète, ni un rejeu de ce qui est déjà vert « pour être sûr ». La CI de l'intégration et celle de la nuit contrôlent le reste, sans que personne l'attende. `long_commands` (`toolbox-checks.json`) refuse ces commandes à l'agent sur la branche principale et sur `fix/*`.
 - **Un remplacement mécanique est une modification comme une autre.** Un renommage ou un remplacement de texte dans du code — même dans un libellé — peut casser la mise en forme, la longueur des lignes ou un test : il passe par les contrôles du code. Dans la documentation, il ne passe que par ceux de la documentation. Cas typique : un renommage dans l'ontologie, qui se propage dans tout le projet.
 - **La CI échoue vite** : les contrôles les moins chers d'abord (mise en forme, analyse, tests unitaires), les plus longs ensuite ; arrêt au premier échec.
 - **Un journal par exécution** : chaque exécution de la CI écrit son propre journal, horodaté, sans écraser le précédent ; sinon on ne peut plus dire après coup quand et pourquoi elle a échoué.
 
 ### Qui implémente quoi
 
-- **Fourni par la boîte à outils**, identique pour tous les projets : [`tools/toolbox-checks/`](../../tools/toolbox-checks/README.md) — vocabulaire, traçabilité, format des exceptions (règle, motif, date de réexamen), index des décisions, génération des lignes « Test », contrôles avant archivage (dont la révision jugée), hook git. Installé par `tools/install/` ; le projet l'active, il ne le réécrit pas.
+- **Fourni par la boîte à outils**, identique pour tous les projets : [`tools/toolbox-checks/`](../../tools/toolbox-checks/README.md) — vocabulaire, traçabilité, format des exceptions (règle, motif, date de réexamen), index des décisions, génération des lignes « Test », contrôles avant archivage (dont la révision jugée), hook git, garde des commandes longues. Installé par `tools/install/` ; le projet l'active, il ne le réécrit pas.
 - **Implémenté par chaque projet**, car dépendant de sa stack : la commande de tests, la mesure de couverture (lignes, branches) avec les seuils ci-dessus et la règle sans recul, le test de mutation, le contrôle du sens des dépendances, le détecteur de secrets, la détection des directives d'exception natives de ses outils sans motif et le plafond des exceptions par famille. Branchés dans `commit_commands` de `toolbox-checks.json` et dans la CI.
 
 | Contrôle | Commande |

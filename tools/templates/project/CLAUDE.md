@@ -58,6 +58,7 @@ L'agent décide seul : écran classique assemblé avec les composants et patrons
 - Lancer l'application : `<commande>`
 - Contrôles rapides (mise en forme, analyse, tests de la partie touchée) : `<commande>`
 - Suite complète : `<commande>`
+- Commandes longues, refusées à l'agent pendant une correction : `long_commands` dans `toolbox-checks.json`
 - Couverture lignes et branches : `<commande>`
 - Mutation des fichiers modifiés : `<commande>`
 - Mutation complète (nuit) : `<commande>`

@@ -6,6 +6,23 @@ Chaque version liste ce qui change et les **actions à faire dans les projets** 
 - **Mineure** : règle, fiche ou contrôle ajouté, sans action obligatoire.
 - **Correctif** : précision sans effet sur les projets.
 
+## v1.6.0 — 2026-12-31
+
+### Ce qui change
+
+- **Une correction s'arrête quand la preuve est faite** (`development-workflow.md`, `bug-fixing.md`, `agent-practices.md`, agent `developer`) : ce qui échouait, puis les contrôles du commit, rien d'autre. Avant, la fiche sur les bugs demandait de rejouer toute la suite, et rien ne disait quand s'arrêter.
+- **Garde des commandes longues** (`tools/toolbox-checks/long_commands_guard.py`) : crochet de Claude Code qui refuse à l'agent les commandes de `long_commands` sur la branche principale et sur `fix/*`. Inactive tant que `long_commands` est vide.
+- **Branche d'une correction** : `fix/<nom>` au lieu de `change/<nom>`.
+- **Tests indépendants du jour et de la vitesse de la machine** (`test-quality.md`).
+- **Revue de dérive** : sixième examen, les règles de travail qui se contredisent.
+
+### Actions dans les projets
+
+1. Mettre à jour : `python3 tools/install/toolbox_install.py install <projet>`.
+2. Lister les commandes longues du projet dans `long_commands` (`toolbox-checks.json`).
+3. Si le projet avait déjà un `.claude/settings.json`, y ajouter le crochet de `tools/templates/project/settings.json` : l'installation le signale.
+4. Supprimer du `CLAUDE.md` du projet toute règle qui demande la CI complète après une correction.
+
 ## v1.5.0 — 2026-12-29
 
 ### Ce qui change

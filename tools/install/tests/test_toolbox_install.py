@@ -21,6 +21,7 @@ TOOLBOX_FILES = {
     "tools/templates/change/review.md": "# Revue\n",
     "tools/templates/project/CLAUDE.md": "# Manifeste à remplir\n",
     "tools/templates/project/toolbox-checks.json": '{"test_paths": ["tests"]}\n',
+    "tools/templates/project/settings.json": '{"hooks": "long_commands_guard.py"}\n',
     "tools/toolbox-checks/toolbox_checks.py": "print('contrôles')\n",
     "tools/toolbox-checks/pre-commit": "#!/bin/sh\n",
     "tools/toolbox-checks/tests/test_x.py": "pass\n",
@@ -106,11 +107,23 @@ class InstallTest(Base):
 
     def test_project_templates_are_created_once_and_never_overwritten(self):
         report = self.install()
-        self.assertEqual(sorted(report["created"]), ["CLAUDE.md", "toolbox-checks.json"])
+        self.assertEqual(sorted(report["created"]), [".claude/settings.json", "CLAUDE.md", "toolbox-checks.json"])
         (self.project / "CLAUDE.md").write_text("# Mon projet\n", encoding="utf-8")
         report = self.install()
         self.assertEqual(report["created"], [])
         self.assertEqual((self.project / "CLAUDE.md").read_text(encoding="utf-8"), "# Mon projet\n")
+
+    def test_existing_settings_are_kept_and_the_missing_guard_is_seen(self):
+        settings = self.project / ".claude/settings.json"
+        settings.parent.mkdir()
+        settings.write_text("{}\n", encoding="utf-8")
+        self.install()
+        self.assertEqual(settings.read_text(encoding="utf-8"), "{}\n")
+        self.assertFalse(ti.guard_is_connected(self.project))
+        settings.unlink()
+        self.assertFalse(ti.guard_is_connected(self.project))
+        self.install()
+        self.assertTrue(ti.guard_is_connected(self.project))
 
     def test_dirty_toolbox_is_refused(self):
         self.write_toolbox("developer/flux.md", "# Flux modifié\n")

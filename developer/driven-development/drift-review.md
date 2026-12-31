@@ -52,7 +52,7 @@ L'avertissement n'est pas une décision : il dit seulement quoi regarder à la p
 
 **Bloquant** : une propriété interdite (violation d'architecture, contrôle affaibli sans décision). **Alerte à examiner** : une tendance (taille, complexité, couplage). Une hausse de volume peut être légitime ; une baisse n'est pas forcément un progrès.
 
-## 2. Les cinq examens
+## 2. Les six examens
 
 Chacun prend un échantillon, pas tout le projet.
 
@@ -61,6 +61,7 @@ Chacun prend un échantillon, pas tout le projet.
 3. **Tests qui ne prouvent rien.** Prendre **5 tests** de règles critiques. Pour chacun : introduire la violation dans une copie jetable (supprimer un contrôle de droits, un appel, une vérification de version) et vérifier que le test échoue pour la bonne raison. Voir `../testing/test-quality.md`.
 4. **Lisibilité pour un agent neuf.** Donner à un agent sans historique **une question** : « où est appliquée la règle X, et quel test la prouve ? ». Ne pas lui donner la réponse. Noter s'il trouve, combien de fichiers il ouvre, où il hésite. Une hésitation de vocabulaire se tranche dans l'ontologie.
 5. **Récidive.** Pour chaque famille de bugs revenue depuis la dernière revue : niveau de capitalisation atteint (voir `bug-fixing.md`), le contrôle couvrait-il le chemin du nouveau bug ?
+6. **Règles de travail qui se contredisent.** Relire les instructions données aux agents (`CLAUDE.md`, `CLAUDE.local.md`, définitions d'agents, fiches propres au projet). Pour **3 sujets** (quoi lancer et quand, quand commiter, qui décide), relever toutes les phrases qui en parlent. Deux phrases qui mènent à deux actions différentes deviennent une seule règle, à un seul endroit ; l'autre est supprimée. Une règle oubliée deux fois reçoit un contrôle automatique.
 
 À chaque revue, ajouter un des quatre audits réguliers, à tour de rôle (`audits.md`). L'examen « Exceptions » de chaque revue retire, dans une copie jetable, les exceptions d'une famille et rejoue leur contrôle (`check-exceptions.md`).
 

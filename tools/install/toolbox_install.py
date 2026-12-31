@@ -13,6 +13,7 @@ Ce qui est copié (fichiers suivis par git uniquement) :
 Créés seulement s'ils n'existent pas (ils appartiennent ensuite au projet) :
   tools/templates/project/CLAUDE.md            -> CLAUDE.md
   tools/templates/project/toolbox-checks.json  -> toolbox-checks.json
+  tools/templates/project/settings.json        -> .claude/settings.json (garde des commandes longues)
 
 Le manifeste doc/toolbox/VERSION.json note la révision installée et l'empreinte de chaque
 fichier copié. Une copie modifiée dans le projet bloque la mise à jour (sauf --force).
@@ -36,7 +37,9 @@ DOC_FILES = ("README.md", "CHANGELOG.md")
 PROJECT_TEMPLATES = {
     "tools/templates/project/CLAUDE.md": "CLAUDE.md",
     "tools/templates/project/toolbox-checks.json": "toolbox-checks.json",
+    "tools/templates/project/settings.json": ".claude/settings.json",
 }
+GUARD = "long_commands_guard.py"
 
 
 class InstallError(Exception):
@@ -92,6 +95,12 @@ def read_manifest(project: Path) -> Optional[dict]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def guard_is_connected(project: Path) -> bool:
+    """La garde des commandes longues est-elle citée dans les réglages Claude Code du projet ?"""
+    settings = project / ".claude/settings.json"
+    return settings.is_file() and GUARD in settings.read_text(encoding="utf-8")
+
+
 def local_changes(project: Path, manifest: dict) -> Dict[str, List[str]]:
     """Copies modifiées ou supprimées dans le projet depuis l'installation."""
     modified, missing = [], []
@@ -145,6 +154,7 @@ def install(toolbox: Path, project: Path, force: bool = False, allow_dirty: bool
     for source_rel, target_rel in PROJECT_TEMPLATES.items():
         source, target = toolbox / source_rel, project / target_rel
         if source.is_file() and not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
             report["created"].append(target_rel)
     manifest = {
@@ -197,6 +207,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"[Installation] OK — révision {read_manifest(project)['revision']}")
             print("  Hook à activer une fois : git config core.hooksPath tools/toolbox-checks")
             print("  (les hooks pre-commit et pre-push de .git/hooks/ restent lancés en premier)")
+            if not guard_is_connected(project):
+                print("  ! Garde des commandes longues non branchée : ajouter à .claude/settings.json le crochet de "
+                      "tools/templates/project/settings.json (boîte à outils)")
             return 0
         state = check(toolbox, project)
         problems = state["modified"] + state["missing"]

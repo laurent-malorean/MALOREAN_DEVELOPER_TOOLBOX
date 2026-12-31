@@ -56,6 +56,7 @@ Ce que les doubles cachent le plus souvent, d'après les bugs observés :
 - Résultat de mutation : on rapporte séparément mutants détectés, survivants, non compilables et délais dépassés. Le pourcentage indique toujours son dénominateur.
 - Un mutant survivant sur une règle critique bloque la livraison, sauf exception écrite (voir `../driven-development/check-exceptions.md`).
 - Un test instable n'est ni relancé jusqu'au vert ni allongé : on cherche la cause. Un test qui passe au deuxième essai ne prouve pas que le premier échec était sans conséquence.
+- **Un test ne dépend ni du jour ni de la vitesse de la machine.** Une date écrite en dur vieillit : elle se calcule à partir de l'horloge du test, ou l'horloge est fixée. Une durée réelle n'est jamais comparée à une valeur exacte : on vérifie sa forme et une borne large, ou on contrôle l'horloge. Exemples réels : un journal daté en dur, supprimé 14 jours plus tard par la règle de conservation, a fait échouer son test chaque nuit ; un test qui attendait « 0,0 s » échouait sur une machine de CI plus lente.
 - Un verdict vaut pour une révision précise : il n'est pas réutilisé pour une autre.
 
 ### 6. Les contrôles eux-mêmes sont éprouvés
@@ -80,4 +81,5 @@ L'outillage de test fait partie de ce qu'on éprouve : un cache incrémental qui
 - Recalculer l'attendu avec la même formule que le code.
 - Un faux service qui accepte tout.
 - Monter un seuil de couverture en ajoutant des tests sans assertion.
+- Écrire en dur une date proche d'aujourd'hui, ou une durée exacte mesurée sur sa machine.
 - Relancer la CI jusqu'à ce qu'un test instable passe.
